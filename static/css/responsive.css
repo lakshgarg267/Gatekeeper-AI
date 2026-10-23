@@ -1,0 +1,1254 @@
+
+/* ==========================================================
+   GateKeeper AI — Responsive Stylesheet
+   File: static/css/responsive.css
+
+   Purpose:
+   Responsive layouts for desktop, laptop, tablet, and mobile.
+   Designed to work alongside existing application styles.
+   ========================================================== */
+
+/* ---------- Responsive Foundations ---------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    overflow-x: clip;
+}
+
+img,
+video,
+canvas,
+iframe,
+svg {
+    max-width: 100%;
+}
+
+img,
+video,
+canvas {
+    height: auto;
+}
+
+input,
+select,
+textarea,
+button {
+    max-width: 100%;
+    min-width: 0;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+pre,
+code {
+    overflow-wrap: anywhere;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+label,
+td,
+th {
+    overflow-wrap: anywhere;
+}
+
+.container,
+.container-fluid,
+.main-content,
+.page-content,
+.content-wrapper,
+.dashboard-content,
+.app-content,
+.auth-container {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* ---------- Application Layout ---------- */
+
+.app-layout,
+.dashboard-layout,
+.main-layout,
+.page-layout {
+    display: flex;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+}
+
+main,
+main > *,
+section,
+article {
+    min-width: 0;
+}
+
+.main-content,
+.page-content,
+.content-wrapper,
+.dashboard-content,
+.app-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+}
+
+/* ---------- Navigation and Sidebar ---------- */
+
+.navbar,
+.top-navbar,
+.dashboard-navbar,
+.app-navbar,
+header {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.navbar,
+.top-navbar,
+.dashboard-navbar,
+.app-navbar {
+    flex-wrap: wrap;
+}
+
+.navbar-brand {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.navbar-nav {
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.navbar-collapse {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.navbar-toggler {
+    flex-shrink: 0;
+}
+
+.sidebar,
+.dashboard-sidebar,
+.app-sidebar {
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.sidebar a,
+.dashboard-sidebar a,
+.app-sidebar a {
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Flexible Grids ---------- */
+
+.dashboard-grid,
+.stats-grid,
+.statistics-grid,
+.kpi-grid,
+.cards-grid,
+.feature-grid,
+.analytics-grid,
+.chart-grid,
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat( auto-fit, minmax(min(100%, 240px), 1fr) );
+    gap: clamp(12px, 2vw, 24px);
+    min-width: 0;
+    width: 100%;
+}
+
+.row {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.row > *,
+.row [class*="col-"] {
+    min-width: 0;
+}
+
+.card,
+.stat-card,
+.kpi-card,
+.metric-card,
+.chart-card,
+.dashboard-card,
+.panel,
+.widget {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.card-body,
+.card-header,
+.card-footer {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.card img,
+.card video {
+    max-width: 100%;
+    object-fit: contain;
+}
+
+/* ---------- Tables: Scroll Without Page Overflow ---------- */
+
+.table-responsive,
+.table-wrapper,
+.table-container,
+.data-table-wrapper,
+.logs-table-wrapper,
+.report-table-wrapper {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
+.table-responsive > .table,
+.table-wrapper > table,
+.table-container > table,
+.data-table-wrapper > table,
+.logs-table-wrapper > table,
+.report-table-wrapper > table {
+    width: 100%;
+    max-width: none;
+    margin-bottom: 0;
+}
+
+table {
+    max-width: 100%;
+}
+
+.table-responsive table,
+.table-wrapper table,
+.table-container table,
+.data-table-wrapper table,
+.logs-table-wrapper table,
+.report-table-wrapper table {
+    white-space: normal;
+}
+
+.table-responsive th,
+.table-responsive td,
+.table-wrapper th,
+.table-wrapper td,
+.table-container th,
+.table-container td {
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+}
+
+@media (max-width: 767.98px) {
+    .table-responsive table,
+    .table-wrapper table,
+    .table-container table,
+    .data-table-wrapper table,
+    .logs-table-wrapper table,
+    .report-table-wrapper table {
+        min-width: 600px;
+    }
+
+    .table-responsive .table-sm th,
+    .table-responsive .table-sm td {
+        padding: 0.5rem;
+        font-size: 0.8125rem;
+    }
+}
+
+/* ---------- Forms ---------- */
+
+form,
+.form-container,
+.form-card,
+.form-section {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.form-row,
+.form-grid,
+.form-actions {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.form-group,
+.mb-3,
+.input-group {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.form-control,
+.form-select,
+input,
+select,
+textarea {
+    width: 100%;
+    min-width: 0;
+}
+
+.input-group {
+    flex-wrap: nowrap;
+}
+
+.input-group > .form-control,
+.input-group > .form-select {
+    flex: 1 1 auto;
+    width: 1%;
+}
+
+textarea {
+    resize: vertical;
+}
+
+.form-actions,
+.button-group,
+.filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ---------- Buttons and Actions ---------- */
+
+.btn,
+button,
+.action-btn,
+.icon-btn {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.action-buttons,
+.table-actions,
+.card-actions,
+.toolbar-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+}
+
+.btn-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
+.btn-group > .btn {
+    flex: 0 1 auto;
+}
+
+/* ---------- Charts and Analytics ---------- */
+
+.chart-container,
+.chart-wrapper,
+.chart-area,
+.analytics-chart,
+canvas.chart,
+canvas {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.chart-container,
+.chart-wrapper,
+.chart-area,
+.analytics-chart {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+.chart-container canvas,
+.chart-wrapper canvas,
+.chart-area canvas,
+.analytics-chart canvas {
+    display: block;
+    max-width: 100%;
+}
+
+.chart-grid > *,
+.analytics-grid > * {
+    min-width: 0;
+}
+
+/* ---------- Camera Preview and Video ---------- */
+
+.camera-container,
+.camera-preview,
+.camera-wrapper,
+.video-container,
+.live-camera,
+.camera-panel {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.camera-preview video,
+.camera-wrapper video,
+.video-container video,
+.live-camera video,
+.camera-panel video {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.camera-preview img,
+.camera-wrapper img,
+.video-container img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.camera-controls,
+.camera-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+}
+
+/* ---------- QR Scanner and Verification ---------- */
+
+.qr-scanner,
+.qr-scanner-container,
+.scanner-container,
+.scanner-wrapper,
+.qr-reader,
+#qr-reader {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.qr-scanner video,
+.qr-scanner-container video,
+.scanner-container video,
+.scanner-wrapper video,
+.qr-reader video,
+#qr-reader video {
+    display: block;
+    width: 100% !important;
+    max-width: 100%;
+    height: auto !important;
+    object-fit: cover;
+}
+
+.qr-scanner canvas,
+.scanner-container canvas,
+.qr-reader canvas,
+#qr-reader canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+.verification-result,
+.verification-panel,
+.security-status {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Modals and Dialogs ---------- */
+
+.modal-dialog {
+    width: auto;
+    max-width: calc(100% - 32px);
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.modal-content,
+.modal-header,
+.modal-body,
+.modal-footer {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.modal-body {
+    overflow-wrap: anywhere;
+}
+
+.modal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.modal-footer > * {
+    max-width: 100%;
+}
+
+/* ---------- Alerts, Badges and Status ---------- */
+
+.alert,
+.badge,
+.status-badge,
+.security-alert,
+.flash-message,
+.notification {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.alert,
+.security-alert,
+.flash-message,
+.notification {
+    min-width: 0;
+}
+
+/* ---------- Typography and Spacing ---------- */
+
+h1,
+.page-title,
+.dashboard-title {
+    font-size: clamp(1.5rem, 2.5vw, 2.25rem);
+    line-height: 1.2;
+}
+
+h2,
+.section-title {
+    font-size: clamp(1.25rem, 2vw, 1.75rem);
+    line-height: 1.3;
+}
+
+h3,
+.card-title {
+    font-size: clamp(1.05rem, 1.5vw, 1.375rem);
+    line-height: 1.35;
+}
+
+.page-header,
+.dashboard-header,
+.section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+}
+
+.page-header > *,
+.dashboard-header > *,
+.section-header > * {
+    min-width: 0;
+}
+
+.breadcrumb {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Large Desktop ---------- */
+
+@media (min-width: 1440px) {
+    .main-content,
+    .page-content,
+    .content-wrapper,
+    .dashboard-content {
+        padding: clamp(24px, 2vw, 36px);
+    }
+
+    .dashboard-grid,
+    .stats-grid,
+    .statistics-grid,
+    .kpi-grid,
+    .cards-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .chart-grid,
+    .analytics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* ---------- Laptop ---------- */
+
+@media (min-width: 992px) and (max-width: 1439.98px) {
+    .dashboard-grid,
+    .stats-grid,
+    .statistics-grid,
+    .kpi-grid,
+    .cards-grid,
+    .metrics-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .chart-grid,
+    .analytics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sidebar,
+    .dashboard-sidebar,
+    .app-sidebar {
+        width: 250px;
+        max-width: 30vw;
+    }
+
+    .main-content,
+    .page-content,
+    .content-wrapper,
+    .dashboard-content {
+        padding: 24px;
+    }
+}
+
+/* ---------- Tablet ---------- */
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .app-layout,
+    .dashboard-layout,
+    .main-layout,
+    .page-layout {
+        flex-wrap: nowrap;
+    }
+
+    .sidebar,
+    .dashboard-sidebar,
+    .app-sidebar {
+        width: 76px;
+        flex: 0 0 76px;
+        overflow-x: hidden;
+    }
+
+    .sidebar .sidebar-label,
+    .dashboard-sidebar .sidebar-label,
+    .app-sidebar .sidebar-label,
+    .sidebar .nav-text,
+    .dashboard-sidebar .nav-text,
+    .app-sidebar .nav-text {
+        display: none;
+    }
+
+    .main-content,
+    .page-content,
+    .content-wrapper,
+    .dashboard-content,
+    .app-content {
+        padding: 20px;
+    }
+
+    .dashboard-grid,
+    .stats-grid,
+    .statistics-grid,
+    .kpi-grid,
+    .cards-grid,
+    .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .chart-grid,
+    .analytics-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .page-header,
+    .dashboard-header,
+    .section-header {
+        align-items: flex-start;
+    }
+
+    .navbar-nav {
+        gap: 6px;
+    }
+
+    .modal-dialog {
+        max-width: min(680px, calc(100% - 32px));
+    }
+}
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 767.98px) {
+    html,
+    body {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: clip;
+    }
+
+    .app-layout,
+    .dashboard-layout,
+    .main-layout,
+    .page-layout {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .sidebar,
+    .dashboard-sidebar,
+    .app-sidebar {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex: 0 0 auto;
+    }
+
+    /* Supports off-canvas sidebars when the app provides
+       the corresponding .sidebar-open class. */
+    .sidebar,
+    .dashboard-sidebar,
+    .app-sidebar {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .main-content,
+    .page-content,
+    .content-wrapper,
+    .dashboard-content,
+    .app-content {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 16px;
+    }
+
+    .navbar,
+    .top-navbar,
+    .dashboard-navbar,
+    .app-navbar {
+        gap: 10px;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .navbar-brand {
+        flex: 1 1 auto;
+        font-size: 1rem;
+    }
+
+    .navbar-collapse {
+        flex-basis: 100%;
+        width: 100%;
+    }
+
+    .navbar-nav {
+        align-items: stretch;
+        width: 100%;
+    }
+
+    .navbar-nav .nav-link {
+        padding: 10px 12px;
+    }
+
+    .dashboard-grid,
+    .stats-grid,
+    .statistics-grid,
+    .kpi-grid,
+    .cards-grid,
+    .feature-grid,
+    .chart-grid,
+    .analytics-grid,
+    .metrics-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .card,
+    .stat-card,
+    .kpi-card,
+    .metric-card,
+    .chart-card,
+    .dashboard-card,
+    .panel,
+    .widget {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .page-header,
+    .dashboard-header,
+    .section-header {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .page-header .btn,
+    .dashboard-header .btn,
+    .section-header .btn {
+        align-self: flex-start;
+    }
+
+    .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .form-actions,
+    .filter-actions,
+    .button-group {
+        align-items: stretch;
+    }
+
+    .form-actions > .btn,
+    .filter-actions > .btn,
+    .button-group > .btn {
+        flex: 1 1 auto;
+    }
+
+    .action-buttons,
+    .table-actions,
+    .card-actions,
+    .toolbar-actions {
+        gap: 6px;
+    }
+
+    .action-buttons .btn,
+    .table-actions .btn {
+        font-size: 0.8125rem;
+        padding: 0.375rem 0.55rem;
+    }
+
+    .chart-container,
+    .chart-wrapper,
+    .chart-area,
+    .analytics-chart {
+        min-height: 0;
+    }
+
+    .camera-container,
+    .camera-preview,
+    .camera-wrapper,
+    .video-container,
+    .live-camera,
+    .camera-panel,
+    .qr-scanner,
+    .qr-scanner-container,
+    .scanner-container,
+    .scanner-wrapper,
+    .qr-reader,
+    #qr-reader {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .modal-dialog {
+        width: auto;
+        max-width: calc(100% - 20px);
+        margin: 10px auto;
+    }
+
+    .modal-dialog-centered {
+        min-height: calc(100% - 20px);
+    }
+
+    .modal-body {
+        padding: 16px;
+    }
+
+    .modal-footer {
+        align-items: stretch;
+    }
+
+    .modal-footer .btn {
+        flex: 1 1 auto;
+    }
+
+    .display-1,
+    .display-2,
+    .display-3,
+    .display-4 {
+        font-size: clamp(1.75rem, 8vw, 3rem);
+    }
+
+    .h1,
+    h1,
+    .page-title,
+    .dashboard-title {
+        font-size: clamp(1.4rem, 6vw, 1.9rem);
+    }
+
+    .h2,
+    h2,
+    .section-title {
+        font-size: clamp(1.2rem, 5vw, 1.55rem);
+    }
+
+    .h3,
+    h3 {
+        font-size: 1.125rem;
+    }
+
+    .lead {
+        font-size: 1rem;
+    }
+
+    .breadcrumb {
+        font-size: 0.8125rem;
+    }
+
+    .container,
+    .container-fluid {
+        width: 100%;
+        max-width: 100%;
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .row {
+        margin-right: -6px;
+        margin-left: -6px;
+    }
+
+    .row > *,
+    .row [class*="col-"] {
+        padding-right: 6px;
+        padding-left: 6px;
+    }
+
+    .pagination {
+        flex-wrap: wrap;
+        gap: 2px;
+    }
+
+    .pagination .page-link {
+        padding: 0.375rem 0.55rem;
+    }
+
+    .dropdown-menu {
+        max-width: calc(100vw - 24px);
+        overflow-wrap: anywhere;
+    }
+
+    .toast-container {
+        width: calc(100% - 24px);
+        max-width: 420px;
+    }
+
+    .toast {
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ---------- Small Mobile ---------- */
+
+@media (max-width: 480px) {
+    .main-content,
+    .page-content,
+    .content-wrapper,
+    .dashboard-content,
+    .app-content {
+        padding: 12px;
+    }
+
+    .container,
+    .container-fluid {
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+
+    .dashboard-grid,
+    .stats-grid,
+    .statistics-grid,
+    .kpi-grid,
+    .cards-grid,
+    .chart-grid,
+    .analytics-grid,
+    .metrics-grid {
+        gap: 10px;
+    }
+
+    .card-body {
+        padding: 12px;
+    }
+
+    .card-header,
+    .card-footer {
+        padding: 12px;
+    }
+
+    .btn,
+    button {
+        font-size: 0.875rem;
+    }
+
+    .btn-lg,
+    .btn-group-lg > .btn {
+        padding: 0.65rem 0.9rem;
+        font-size: 0.95rem;
+    }
+
+    .form-control,
+    .form-select,
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    .table-responsive table,
+    .table-wrapper table,
+    .table-container table,
+    .data-table-wrapper table,
+    .logs-table-wrapper table,
+    .report-table-wrapper table {
+        min-width: 560px;
+    }
+
+    .modal-dialog {
+        max-width: calc(100% - 12px);
+        margin: 6px auto;
+    }
+
+    .modal-body {
+        padding: 12px;
+    }
+
+    .modal-header,
+    .modal-footer {
+        padding: 12px;
+    }
+
+    .modal-footer > .btn {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .input-group > .btn {
+        padding-right: 10px;
+        padding-left: 10px;
+    }
+
+    .camera-controls .btn,
+    .camera-actions .btn {
+        flex: 1 1 auto;
+    }
+}
+
+/* ---------- Extra-Small Devices ---------- */
+
+@media (max-width: 360px) {
+    .main-content,
+    .page-content,
+    .content-wrapper,
+    .dashboard-content,
+    .app-content {
+        padding: 10px;
+    }
+
+    .navbar,
+    .top-navbar,
+    .dashboard-navbar,
+    .app-navbar {
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+
+    .card-body {
+        padding: 10px;
+    }
+
+    .btn {
+        white-space: normal;
+    }
+
+    .page-title,
+    .dashboard-title,
+    h1 {
+        font-size: 1.3rem;
+    }
+
+    .stat-value,
+    .kpi-value,
+    .metric-value {
+        font-size: clamp(1.25rem, 7vw, 1.75rem);
+    }
+
+    .modal-dialog {
+        max-width: calc(100% - 8px);
+        margin: 4px auto;
+    }
+}
+
+/* ---------- Landscape Mobile ---------- */
+
+@media (max-width: 767.98px) and (orientation: landscape) {
+    .camera-preview video,
+    .camera-wrapper video,
+    .video-container video,
+    .live-camera video {
+        max-height: 65vh;
+        object-fit: contain;
+    }
+
+    .modal-dialog {
+        margin-top: 8px;
+        margin-bottom: 8px;
+    }
+
+    .modal-dialog-centered {
+        min-height: calc(100% - 16px);
+    }
+}
+
+/* ---------- Reduced Motion Accessibility ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ---------- Touch-Friendly Controls ---------- */
+
+@media (hover: none) and (pointer: coarse) {
+    .btn,
+    button,
+    .nav-link,
+    .page-link,
+    .form-check-input,
+    .dropdown-item {
+        touch-action: manipulation;
+    }
+
+    .btn,
+    button {
+        min-height: 40px;
+    }
+
+    .form-check-input {
+        width: 1.1em;
+        height: 1.1em;
+    }
+}
+
+/* ---------- Print Layout ---------- */
+
+@media print {
+    html,
+    body {
+        width: 100%;
+        max-width: 100%;
+        overflow: visible;
+    }
+
+    .sidebar,
+    .dashboard-sidebar,
+    .app-sidebar,
+    .navbar-toggler,
+    .toolbar-actions,
+    .action-buttons,
+    .camera-controls,
+    .camera-actions,
+    .btn,
+    button,
+    .no-print {
+        display: none !important;
+    }
+
+    .app-layout,
+    .dashboard-layout,
+    .main-layout,
+    .page-layout {
+        display: block;
+    }
+
+    .main-content,
+    .page-content,
+    .content-wrapper,
+    .dashboard-content {
+        width: 100%;
+        max-width: 100%;
+        padding: 0;
+    }
+
+    .table-responsive,
+    .table-wrapper,
+    .table-container {
+        overflow: visible;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .card,
+    .chart-card,
+    .dashboard-card {
+        break-inside: avoid;
+        box-shadow: none !important;
+    }
+}

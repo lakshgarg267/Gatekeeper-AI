@@ -1,0 +1,1099 @@
+{% extends "base.html" %}
+
+{% block title %}Vehicle Management | GateKeeper AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Vehicle Management</h2>
+            <p class="text-muted mb-0">
+                Manage registered vehicles, monitor security status, and track gate activity.
+            </p>
+        </div>
+
+        <button type="button" class="btn btn-primary px-4"
+                data-bs-toggle="modal" data-bs-target="#addVehicleModal">
+            <i class="fa-solid fa-plus me-2"></i>Add Vehicle
+        </button>
+    </div>
+
+    <!-- Summary Calculations -->
+    {% set vehicle_list = vehicles|default([], true) %}
+    {% set total_vehicles = vehicle_list|length %}
+    {% set active_vehicles = namespace(count=0) %}
+    {% set blacklisted_vehicles = namespace(count=0) %}
+    {% set today_entries = namespace(count=0) %}
+    {% set today = now.date() if now is defined and now else none %}
+
+    {% for vehicle in vehicle_list %}
+        {% set vehicle_status = vehicle.status|default('', true)|lower %}
+
+        {% if vehicle_status == 'active' %}
+            {% set active_vehicles.count = active_vehicles.count + 1 %}
+        {% endif %}
+
+        {% if vehicle_status == 'blacklisted' %}
+            {% set blacklisted_vehicles.count = blacklisted_vehicles.count + 1 %}
+        {% endif %}
+
+        {% if today and vehicle.created_at|default(none, true) and vehicle.created_at.date() == today %}
+            {% set today_entries.count = today_entries.count + 1 %}
+        {% endif %}
+    {% endfor %}
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-card h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="summary-icon icon-blue">
+                        <i class="fa-solid fa-car-side"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted mb-1">Total Vehicles</p>
+                        <h3 class="fw-bold mb-0">{{ total_vehicles }}</h3>
+                        <small class="text-muted">Registered vehicles</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-card h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="summary-icon icon-green">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted mb-1">Active Vehicles</p>
+                        <h3 class="fw-bold mb-0">{{ active_vehicles.count }}</h3>
+                        <small class="text-success">Authorized status</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-card h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="summary-icon icon-red">
+                        <i class="fa-solid fa-ban"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted mb-1">Blacklisted Vehicles</p>
+                        <h3 class="fw-bold mb-0">{{ blacklisted_vehicles.count }}</h3>
+                        <small class="text-danger">Restricted vehicles</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card summary-card h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="summary-icon icon-purple">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted mb-1">Today's Vehicle Entries</p>
+                        <h3 class="fw-bold mb-0">{{ vehicle_entries_today|default(today_entries.count, true) }}</h3>
+                        <small class="text-muted">Today's activity</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AI Vehicle Recognition -->
+    <div class="card recognition-card mb-4">
+        <div class="card-header bg-white border-0 p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="ai-icon">
+                        <i class="fa-solid fa-eye"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-1">AI Vehicle Recognition</h5>
+                        <p class="text-muted small mb-0">
+                            Monitor camera, ANPR, and OCR system availability.
+                        </p>
+                    </div>
+                </div>
+                <span class="badge bg-primary-subtle text-primary px-3 py-2">
+                    <i class="fa-solid fa-microchip me-1"></i>AI Monitoring
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body pt-0 px-4 pb-4">
+            <div class="row g-3">
+
+                <div class="col-12 col-md-4">
+                    <div class="recognition-status">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="recognition-icon">
+                                <i class="fa-solid fa-video"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="fw-semibold mb-1">Camera Status</h6>
+                                <small class="text-muted">Vehicle image capture</small>
+                            </div>
+                            {% set camera_status = camera_status|default('Not Configured', true) %}
+                            {% if camera_status|lower in ['online', 'connected', 'active', 'running'] %}
+                                <span class="status-indicator online">
+                                    <span class="status-dot"></span>{{ camera_status|title }}
+                                </span>
+                            {% elif camera_status|lower in ['offline', 'disconnected', 'error'] %}
+                                <span class="status-indicator offline">
+                                    <span class="status-dot"></span>{{ camera_status|title }}
+                                </span>
+                            {% else %}
+                                <span class="status-indicator unknown">
+                                    <span class="status-dot"></span>{{ camera_status|title }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="recognition-status">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="recognition-icon">
+                                <i class="fa-solid fa-car"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="fw-semibold mb-1">ANPR Status</h6>
+                                <small class="text-muted">Automatic number plate recognition</small>
+                            </div>
+                            {% set anpr_status = anpr_status|default('Not Configured', true) %}
+                            {% if anpr_status|lower in ['online', 'connected', 'active', 'running', 'ready'] %}
+                                <span class="status-indicator online">
+                                    <span class="status-dot"></span>{{ anpr_status|title }}
+                                </span>
+                            {% elif anpr_status|lower in ['offline', 'disconnected', 'error'] %}
+                                <span class="status-indicator offline">
+                                    <span class="status-dot"></span>{{ anpr_status|title }}
+                                </span>
+                            {% else %}
+                                <span class="status-indicator unknown">
+                                    <span class="status-dot"></span>{{ anpr_status|title }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="recognition-status">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="recognition-icon">
+                                <i class="fa-solid fa-file-lines"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="fw-semibold mb-1">OCR Status</h6>
+                                <small class="text-muted">Number plate text extraction</small>
+                            </div>
+                            {% set ocr_status = ocr_status|default('Not Configured', true) %}
+                            {% if ocr_status|lower in ['online', 'connected', 'active', 'running', 'ready'] %}
+                                <span class="status-indicator online">
+                                    <span class="status-dot"></span>{{ ocr_status|title }}
+                                </span>
+                            {% elif ocr_status|lower in ['offline', 'disconnected', 'error'] %}
+                                <span class="status-indicator offline">
+                                    <span class="status-dot"></span>{{ ocr_status|title }}
+                                </span>
+                            {% else %}
+                                <span class="status-indicator unknown">
+                                    <span class="status-dot"></span>{{ ocr_status|title }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Vehicle Management Table -->
+    <div class="card main-card">
+        <div class="card-header bg-white border-0 p-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h5 class="fw-bold mb-1">Registered Vehicles</h5>
+                    <p class="text-muted small mb-0">
+                        View vehicle details and manage authorization status.
+                    </p>
+                </div>
+                <span class="badge bg-light text-dark border px-3 py-2">
+                    {{ total_vehicles }} Vehicles
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body px-4">
+
+            <!-- Search and Filter -->
+            <form method="GET" action="{{ url_for('admin.vehicles') }}"
+                  class="row g-3 mb-4" id="vehicleFilterForm">
+
+                <div class="col-12 col-md-7">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input
+                            type="search"
+                            class="form-control"
+                            id="vehicleSearch"
+                            name="search"
+                            placeholder="Search vehicle number or owner..."
+                            value="{{ request.args.get('search', '') }}"
+                            aria-label="Search vehicle number or owner"
+                        >
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-5">
+                    <select class="form-select" id="statusFilter" name="status"
+                            aria-label="Filter vehicles by status">
+                        <option value="">All Statuses</option>
+                        <option value="active"
+                            {% if request.args.get('status', '') == 'active' %}selected{% endif %}>
+                            Active
+                        </option>
+                        <option value="inactive"
+                            {% if request.args.get('status', '') == 'inactive' %}selected{% endif %}>
+                            Inactive
+                        </option>
+                        <option value="blacklisted"
+                            {% if request.args.get('status', '') == 'blacklisted' %}selected{% endif %}>
+                            Blacklisted
+                        </option>
+                    </select>
+                </div>
+            </form>
+
+            <!-- Table -->
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Vehicle Number</th>
+                            <th>Owner</th>
+                            <th>Vehicle Type</th>
+                            <th>Status</th>
+                            <th>Registered Date</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="vehicleTableBody">
+
+                        {% for vehicle in vehicle_list %}
+                        <tr class="vehicle-row"
+                            data-number="{{ vehicle.vehicle_number|default('', true)|upper }}"
+                            data-owner="{{ vehicle.owner_name|default('', true)|lower }}"
+                            data-status="{{ vehicle.status|default('inactive', true)|lower }}">
+
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="vehicle-icon">
+                                        <i class="fa-solid fa-car-side"></i>
+                                    </div>
+                                    <span class="fw-bold vehicle-number">
+                                        {{ vehicle.vehicle_number|default('N/A', true)|upper }}
+                                    </span>
+                                </div>
+                            </td>
+
+                            <td>{{ vehicle.owner_name|default('Unknown', true) }}</td>
+
+                            <td>
+                                <span class="text-capitalize">
+                                    {{ vehicle.vehicle_type|default('Unknown', true)|replace('_', ' ') }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% set status = vehicle.status|default('inactive', true)|lower %}
+
+                                {% if status == 'active' %}
+                                    <span class="badge vehicle-status status-active">
+                                        <i class="fa-solid fa-circle-check me-1"></i>Active
+                                    </span>
+                                {% elif status == 'blacklisted' %}
+                                    <span class="badge vehicle-status status-blacklisted">
+                                        <i class="fa-solid fa-ban me-1"></i>Blacklisted
+                                    </span>
+                                {% else %}
+                                    <span class="badge vehicle-status status-inactive">
+                                        <i class="fa-solid fa-circle-minus me-1"></i>Inactive
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if vehicle.created_at|default(none, true) %}
+                                    {{ vehicle.created_at.strftime('%d %b %Y') }}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <div class="d-flex justify-content-end gap-1">
+
+                                    <!-- View -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-info"
+                                            title="View vehicle"
+                                            aria-label="View vehicle"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#viewVehicleModal"
+                                            data-id="{{ vehicle.id|default('', true) }}"
+                                            data-number="{{ vehicle.vehicle_number|default('', true)|upper }}"
+                                            data-owner="{{ vehicle.owner_name|default('', true) }}"
+                                            data-type="{{ vehicle.vehicle_type|default('Unknown', true) }}"
+                                            data-status="{{ vehicle.status|default('inactive', true) }}"
+                                            data-created="{{ vehicle.created_at.strftime('%d %b %Y') if vehicle.created_at|default(none, true) else 'N/A' }}">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+
+                                    <!-- Edit -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            title="Edit vehicle"
+                                            aria-label="Edit vehicle"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editVehicleModal"
+                                            data-id="{{ vehicle.id|default('', true) }}"
+                                            data-number="{{ vehicle.vehicle_number|default('', true)|upper }}"
+                                            data-owner="{{ vehicle.owner_name|default('', true) }}"
+                                            data-type="{{ vehicle.vehicle_type|default('car', true) }}"
+                                            data-status="{{ vehicle.status|default('active', true) }}">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+
+                                    <!-- Blacklist -->
+                                    {% if status == 'blacklisted' %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-success"
+                                                title="Remove from blacklist"
+                                                aria-label="Remove vehicle from blacklist"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#blacklistVehicleModal"
+                                                data-id="{{ vehicle.id|default('', true) }}"
+                                                data-number="{{ vehicle.vehicle_number|default('', true)|upper }}"
+                                                data-status="active">
+                                            <i class="fa-solid fa-shield-halved"></i>
+                                        </button>
+                                    {% else %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                title="Blacklist vehicle"
+                                                aria-label="Blacklist vehicle"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#blacklistVehicleModal"
+                                                data-id="{{ vehicle.id|default('', true) }}"
+                                                data-number="{{ vehicle.vehicle_number|default('', true)|upper }}"
+                                                data-status="blacklisted">
+                                            <i class="fa-solid fa-ban"></i>
+                                        </button>
+                                    {% endif %}
+
+                                </div>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr id="emptyVehiclesRow">
+                            <td colspan="6" class="text-center py-5">
+                                <div class="empty-state-icon mb-3">
+                                    <i class="fa-solid fa-car-side"></i>
+                                </div>
+                                <h6 class="fw-bold">No Vehicles Registered</h6>
+                                <p class="text-muted small">
+                                    Start by adding your first vehicle to GateKeeper AI.
+                                </p>
+                                <button type="button" class="btn btn-primary btn-sm"
+                                        data-bs-toggle="modal" data-bs-target="#addVehicleModal">
+                                    <i class="fa-solid fa-plus me-1"></i>Add Vehicle
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        <tr id="noVehicleResults" style="display:none">
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                <i class="fa-solid fa-magnifying-glass me-2"></i>
+                                No vehicles match your search or selected status.
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Add Vehicle Modal -->
+<div class="modal fade" id="addVehicleModal" tabindex="-1"
+     aria-labelledby="addVehicleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('admin.vehicles') }}">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title fw-bold" id="addVehicleModalLabel">
+                            <i class="fa-solid fa-car text-primary me-2"></i>Add Vehicle
+                        </h5>
+                        <p class="text-muted small mb-0">Register a vehicle in the system.</p>
+                    </div>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="addVehicleNumber" class="form-label fw-semibold">
+                            Vehicle Number
+                        </label>
+                        <input type="text" class="form-control vehicle-input"
+                               id="addVehicleNumber" name="vehicle_number"
+                               placeholder="e.g. UP14AB1234"
+                               maxlength="20" autocomplete="off" required>
+                        <small class="text-muted">Enter the registration number.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addOwnerName" class="form-label fw-semibold">
+                            Owner Name
+                        </label>
+                        <input type="text" class="form-control" id="addOwnerName"
+                               name="owner_name" placeholder="Enter owner's full name"
+                               maxlength="150" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addVehicleType" class="form-label fw-semibold">
+                            Vehicle Type
+                        </label>
+                        <select class="form-select" id="addVehicleType"
+                                name="vehicle_type" required>
+                            <option value="">Select vehicle type</option>
+                            <option value="car">Car</option>
+                            <option value="motorcycle">Motorcycle / Scooter</option>
+                            <option value="truck">Truck</option>
+                            <option value="bus">Bus</option>
+                            <option value="van">Van</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addVehicleStatus" class="form-label fw-semibold">
+                            Status
+                        </label>
+                        <select class="form-select" id="addVehicleStatus"
+                                name="status" required>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="blacklisted">Blacklisted</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Register Vehicle
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- View Vehicle Modal -->
+<div class="modal fade" id="viewVehicleModal" tabindex="-1"
+     aria-labelledby="viewVehicleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="viewVehicleModalLabel">
+                    <i class="fa-solid fa-car-side text-primary me-2"></i>Vehicle Details
+                </h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="vehicle-detail-number text-center mb-4">
+                    <i class="fa-solid fa-car-side fs-2 mb-2"></i>
+                    <h4 class="fw-bold mb-0" id="viewNumber">N/A</h4>
+                    <small class="text-muted">Vehicle Registration Number</small>
+                </div>
+
+                <div class="detail-row">
+                    <span class="text-muted">Owner Name</span>
+                    <strong id="viewOwner">N/A</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span class="text-muted">Vehicle Type</span>
+                    <strong id="viewType">N/A</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span class="text-muted">Status</span>
+                    <strong id="viewStatus">N/A</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span class="text-muted">Registered Date</span>
+                    <strong id="viewCreated">N/A</strong>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border"
+                        data-bs-dismiss="modal">Close</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Edit Vehicle Modal -->
+<div class="modal fade" id="editVehicleModal" tabindex="-1"
+     aria-labelledby="editVehicleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('admin.vehicles') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="editVehicleModalLabel">
+                        Edit Vehicle
+                    </h5>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" name="vehicle_id" id="editVehicleId">
+
+                    <div class="mb-3">
+                        <label for="editVehicleNumber" class="form-label fw-semibold">
+                            Vehicle Number
+                        </label>
+                        <input type="text" class="form-control vehicle-input"
+                               id="editVehicleNumber" name="vehicle_number"
+                               maxlength="20" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editOwnerName" class="form-label fw-semibold">
+                            Owner Name
+                        </label>
+                        <input type="text" class="form-control" id="editOwnerName"
+                               name="owner_name" maxlength="150" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editVehicleType" class="form-label fw-semibold">
+                            Vehicle Type
+                        </label>
+                        <select class="form-select" id="editVehicleType"
+                                name="vehicle_type" required>
+                            <option value="car">Car</option>
+                            <option value="motorcycle">Motorcycle / Scooter</option>
+                            <option value="truck">Truck</option>
+                            <option value="bus">Bus</option>
+                            <option value="van">Van</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editVehicleStatus" class="form-label fw-semibold">
+                            Status
+                        </label>
+                        <select class="form-select" id="editVehicleStatus"
+                                name="status" required>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="blacklisted">Blacklisted</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Save Changes
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- Blacklist Confirmation Modal -->
+<div class="modal fade" id="blacklistVehicleModal" tabindex="-1"
+     aria-labelledby="blacklistVehicleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('admin.vehicles') }}">
+                <div class="modal-body text-center p-4">
+                    <div class="blacklist-warning-icon mb-3">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+
+                    <h5 class="fw-bold" id="blacklistVehicleModalLabel">
+                        Update Vehicle Status
+                    </h5>
+
+                    <p class="text-muted small">
+                        Vehicle:
+                        <strong id="blacklistVehicleNumber">N/A</strong>
+                    </p>
+
+                    <p id="blacklistConfirmationText" class="small">
+                        Are you sure you want to change this vehicle's status?
+                    </p>
+
+                    <input type="hidden" name="vehicle_id" id="blacklistVehicleId">
+                    <input type="hidden" name="status" id="blacklistTargetStatus">
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="button" class="btn btn-light border flex-fill"
+                                data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger flex-fill"
+                                id="confirmBlacklistButton">Confirm</button>
+                    </div>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .summary-card,
+    .main-card,
+    .recognition-card {
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    .summary-icon {
+        width: 54px;
+        height: 54px;
+        flex-shrink: 0;
+        border-radius: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 23px;
+    }
+
+    .icon-blue {
+        background: #e8efff;
+        color: #2563eb;
+    }
+
+    .icon-green {
+        background: #e5f8ee;
+        color: #15803d;
+    }
+
+    .icon-red {
+        background: #feecec;
+        color: #dc2626;
+    }
+
+    .icon-purple {
+        background: #f1eaff;
+        color: #7c3aed;
+    }
+
+    .ai-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #e8efff;
+        color: #2563eb;
+        font-size: 22px;
+        flex-shrink: 0;
+    }
+
+    .recognition-status {
+        height: 100%;
+        padding: 17px;
+        border: 1px solid #e9edf3;
+        border-radius: 12px;
+        background: #fbfcfe;
+    }
+
+    .recognition-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background: #eef2ff;
+        color: #4f46e5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .online {
+        color: #15803d;
+    }
+
+    .online .status-dot {
+        background: #16a34a;
+    }
+
+    .offline {
+        color: #dc2626;
+    }
+
+    .offline .status-dot {
+        background: #dc2626;
+    }
+
+    .unknown {
+        color: #64748b;
+    }
+
+    .unknown .status-dot {
+        background: #94a3b8;
+    }
+
+    .vehicle-icon {
+        width: 39px;
+        height: 39px;
+        border-radius: 10px;
+        background: #f1f5f9;
+        color: #334155;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .vehicle-number {
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+    }
+
+    .vehicle-status {
+        padding: 7px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .status-active {
+        background: #e5f8ee;
+        color: #15803d;
+    }
+
+    .status-inactive {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .status-blacklisted {
+        background: #feecec;
+        color: #dc2626;
+    }
+
+    .table thead th {
+        padding: 15px 12px;
+        color: #64748b;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+        background: #f8fafc;
+        border-bottom: 1px solid #e9edf3;
+    }
+
+    .table tbody td {
+        padding: 14px 12px;
+        font-size: 13px;
+        border-color: #f1f5f9;
+    }
+
+    .table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .form-control,
+    .form-select,
+    .input-group-text {
+        min-height: 43px;
+        border-color: #dce2ea;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #86aaf8;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .btn {
+        border-radius: 8px;
+    }
+
+    .modal-content {
+        border: none;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .modal-header,
+    .modal-footer {
+        padding: 18px 22px;
+        border-color: #edf0f4;
+    }
+
+    .modal-body {
+        padding: 22px;
+    }
+
+    .vehicle-detail-number {
+        padding: 24px;
+        background: #f8fafc;
+        border-radius: 12px;
+        color: #2563eb;
+    }
+
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 0;
+        border-bottom: 1px solid #edf0f4;
+        font-size: 14px;
+    }
+
+    .detail-row:last-child {
+        border-bottom: 0;
+    }
+
+    .detail-row strong {
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .blacklist-warning-icon {
+        width: 65px;
+        height: 65px;
+        border-radius: 50%;
+        background: #feecec;
+        color: #dc2626;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 27px;
+    }
+
+    .empty-state-icon {
+        font-size: 42px;
+        color: #94a3b8;
+    }
+
+    @media (max-width: 767px) {
+        .table tbody td {
+            white-space: nowrap;
+        }
+
+        .recognition-status {
+            padding: 13px;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // Search and filter the displayed vehicle table.
+    const searchInput = document.getElementById('vehicleSearch');
+    const statusFilter = document.getElementById('statusFilter');
+    const filterForm = document.getElementById('vehicleFilterForm');
+    const tableBody = document.getElementById('vehicleTableBody');
+    const noResults = document.getElementById('noVehicleResults');
+
+    function filterVehicles() {
+        const search = searchInput.value.trim().toUpperCase();
+        const selectedStatus = statusFilter.value.toLowerCase();
+        const rows = tableBody.querySelectorAll('.vehicle-row');
+        let visibleCount = 0;
+
+        rows.forEach(function (row) {
+            const number = row.dataset.number || '';
+            const owner = (row.dataset.owner || '').toUpperCase();
+            const status = (row.dataset.status || '').toLowerCase();
+
+            const matchesSearch = number.includes(search) || owner.includes(search);
+            const matchesStatus = !selectedStatus || status === selectedStatus;
+            const visible = matchesSearch && matchesStatus;
+
+            row.style.display = visible ? '' : 'none';
+
+            if (visible) {
+                visibleCount++;
+            }
+        });
+
+        noResults.style.display =
+            rows.length > 0 && visibleCount === 0 ? '' : 'none';
+    }
+
+    searchInput.addEventListener('input', filterVehicles);
+
+    statusFilter.addEventListener('change', function () {
+        filterVehicles();
+
+        // Refresh the server-rendered result set when a status is selected.
+        if (filterForm) {
+            filterForm.requestSubmit();
+        }
+    });
+
+    // Display vehicle registration numbers in uppercase.
+    document.querySelectorAll('.vehicle-input').forEach(function (input) {
+        input.addEventListener('input', function () {
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+            this.value = this.value.toUpperCase();
+
+            if (start !== null && end !== null) {
+                this.setSelectionRange(start, end);
+            }
+        });
+    });
+
+    // Populate the View Vehicle modal.
+    document.getElementById('viewVehicleModal')
+        .addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            document.getElementById('viewNumber').textContent =
+                button.dataset.number || 'N/A';
+
+            document.getElementById('viewOwner').textContent =
+                button.dataset.owner || 'N/A';
+
+            document.getElementById('viewType').textContent =
+                (button.dataset.type || 'Unknown').replace(/_/g, ' ');
+
+            document.getElementById('viewStatus').textContent =
+                button.dataset.status || 'Unknown';
+
+            document.getElementById('viewCreated').textContent =
+                button.dataset.created || 'N/A';
+        });
+
+    // Populate the Edit Vehicle modal.
+    document.getElementById('editVehicleModal')
+        .addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            document.getElementById('editVehicleId').value =
+                button.dataset.id || '';
+
+            document.getElementById('editVehicleNumber').value =
+                button.dataset.number || '';
+
+            document.getElementById('editOwnerName').value =
+                button.dataset.owner || '';
+
+            document.getElementById('editVehicleType').value =
+                button.dataset.type || 'car';
+
+            document.getElementById('editVehicleStatus').value =
+                button.dataset.status || 'active';
+        });
+
+    // Populate the Blacklist confirmation modal.
+    document.getElementById('blacklistVehicleModal')
+        .addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            const targetStatus = button.dataset.status || 'blacklisted';
+            const isBlacklisting = targetStatus === 'blacklisted';
+
+            document.getElementById('blacklistVehicleId').value =
+                button.dataset.id || '';
+
+            document.getElementById('blacklistVehicleNumber').textContent =
+                button.dataset.number || 'N/A';
+
+            document.getElementById('blacklistTargetStatus').value =
+                targetStatus;
+
+            document.getElementById('blacklistConfirmationText').textContent =
+                isBlacklisting
+                    ? 'This vehicle will be marked as blacklisted. Confirm only if this restriction is authorized.'
+                    : 'This vehicle will be removed from the blacklist and marked active. Confirm to continue.';
+
+            const confirmButton =
+                document.getElementById('confirmBlacklistButton');
+
+            confirmButton.textContent =
+                isBlacklisting ? 'Blacklist Vehicle' : 'Restore Vehicle';
+
+            confirmButton.className = isBlacklisting
+                ? 'btn btn-danger flex-fill'
+                : 'btn btn-success flex-fill';
+        });
+
+    filterVehicles();
+});
+</script>
+{% endblock %}

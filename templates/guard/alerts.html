@@ -1,0 +1,1089 @@
+
+{% extends "base.html" %}
+
+{% block title %}Security Alerts | GateKeeper AI{% endblock %}
+
+{% block content %}
+<style>
+    .alerts-page {
+        --alert-primary: #2563eb;
+        --alert-border: #e2e8f0;
+        --alert-muted: #64748b;
+        color: #1e293b;
+        padding-bottom: 30px;
+    }
+
+    .alerts-page .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .alerts-page .page-title {
+        font-size: clamp(1.6rem, 3vw, 2rem);
+        font-weight: 800;
+        margin: 0 0 6px;
+    }
+
+    .alerts-page .page-subtitle {
+        margin: 0;
+        color: var(--alert-muted);
+        font-size: .94rem;
+    }
+
+    .alerts-page .live-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+        border-radius: 30px;
+        padding: 9px 13px;
+        font-size: .82rem;
+        font-weight: 750;
+    }
+
+    .alerts-page .live-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #10b981;
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, .13);
+    }
+
+    .alerts-page .summary-card {
+        background: #fff;
+        border: 1px solid var(--alert-border);
+        border-radius: 15px;
+        padding: 19px;
+        height: 100%;
+        box-shadow: 0 4px 15px rgba(15, 23, 42, .035);
+    }
+
+    .alerts-page .summary-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .alerts-page .summary-label {
+        font-size: .86rem;
+        color: var(--alert-muted);
+        font-weight: 650;
+    }
+
+    .alerts-page .summary-icon {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        font-size: 1.15rem;
+    }
+
+    .alerts-page .summary-value {
+        font-size: 2rem;
+        line-height: 1.1;
+        font-weight: 850;
+        letter-spacing: -.5px;
+    }
+
+    .alerts-page .summary-caption {
+        font-size: .78rem;
+        color: var(--alert-muted);
+        margin-top: 7px;
+    }
+
+    .alerts-page .summary-critical .summary-icon {
+        color: #dc2626;
+        background: #fee2e2;
+    }
+
+    .alerts-page .summary-high .summary-icon {
+        color: #ea580c;
+        background: #ffedd5;
+    }
+
+    .alerts-page .summary-medium .summary-icon {
+        color: #ca8a04;
+        background: #fef9c3;
+    }
+
+    .alerts-page .summary-unread .summary-icon {
+        color: #2563eb;
+        background: #dbeafe;
+    }
+
+    .alerts-page .section-card {
+        background: #fff;
+        border: 1px solid var(--alert-border);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 5px 18px rgba(15, 23, 42, .04);
+    }
+
+    .alerts-page .section-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 19px 21px;
+        border-bottom: 1px solid #edf0f4;
+    }
+
+    .alerts-page .section-heading h5 {
+        margin: 0;
+        font-weight: 800;
+        font-size: 1.02rem;
+    }
+
+    .alerts-page .section-body {
+        padding: 20px;
+    }
+
+    .alerts-page .filter-bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .alerts-page .filter-btn {
+        border: 1px solid #dbe2ea;
+        background: #fff;
+        color: #475569;
+        border-radius: 9px;
+        padding: 9px 14px;
+        font-size: .84rem;
+        font-weight: 700;
+        transition: .2s ease;
+    }
+
+    .alerts-page .filter-btn:hover {
+        background: #f8fafc;
+        border-color: #94a3b8;
+    }
+
+    .alerts-page .filter-btn.active {
+        background: #2563eb;
+        color: #fff;
+        border-color: #2563eb;
+    }
+
+    .alerts-page .filter-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 5px;
+        margin-left: 5px;
+        border-radius: 20px;
+        background: rgba(100, 116, 139, .12);
+        font-size: .72rem;
+    }
+
+    .alerts-page .filter-btn.active .filter-count {
+        background: rgba(255, 255, 255, .22);
+    }
+
+    .alerts-page .alert-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .alerts-page .alert-item {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 15px;
+        padding: 19px;
+        border: 1px solid var(--alert-border);
+        border-radius: 13px;
+        background: #fff;
+        transition: border-color .2s ease, box-shadow .2s ease;
+    }
+
+    .alerts-page .alert-item:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 4px 13px rgba(15, 23, 42, .04);
+    }
+
+    .alerts-page .alert-item.is-unread {
+        background: #fbfdff;
+        border-left: 4px solid #2563eb;
+    }
+
+    .alerts-page .alert-item.severity-critical {
+        background: #fffafa;
+        border: 1px solid #fecaca;
+        border-left: 5px solid #dc2626;
+    }
+
+    .alerts-page .alert-item.severity-critical.is-unread {
+        box-shadow: 0 4px 15px rgba(220, 38, 38, .07);
+    }
+
+    .alerts-page .alert-item.severity-high {
+        border-left: 4px solid #ea580c;
+    }
+
+    .alerts-page .alert-item.severity-medium {
+        border-left: 4px solid #eab308;
+    }
+
+    .alerts-page .alert-item.severity-low {
+        border-left: 4px solid #94a3b8;
+    }
+
+    .alerts-page .alert-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 13px;
+        flex-shrink: 0;
+        font-size: 1.2rem;
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .alerts-page .severity-critical .alert-icon {
+        color: #b91c1c;
+        background: #fee2e2;
+    }
+
+    .alerts-page .severity-high .alert-icon {
+        color: #c2410c;
+        background: #ffedd5;
+    }
+
+    .alerts-page .severity-medium .alert-icon {
+        color: #a16207;
+        background: #fef9c3;
+    }
+
+    .alerts-page .severity-low .alert-icon {
+        color: #475569;
+        background: #f1f5f9;
+    }
+
+    .alerts-page .alert-main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .alerts-page .alert-title-row {
+        display: flex;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 7px;
+    }
+
+    .alerts-page .alert-title {
+        font-size: 1rem;
+        line-height: 1.45;
+        font-weight: 800;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .alerts-page .alert-message {
+        color: #475569;
+        font-size: .9rem;
+        line-height: 1.6;
+        margin: 0 0 13px;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+
+    .alerts-page .alert-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px 17px;
+        color: var(--alert-muted);
+        font-size: .8rem;
+    }
+
+    .alerts-page .alert-meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        overflow-wrap: anywhere;
+    }
+
+    .alerts-page .severity-badge,
+    .alerts-page .read-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 9px;
+        border-radius: 30px;
+        font-size: .72rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .alerts-page .badge-critical {
+        color: #991b1b;
+        background: #fee2e2;
+    }
+
+    .alerts-page .badge-high {
+        color: #9a3412;
+        background: #ffedd5;
+    }
+
+    .alerts-page .badge-medium {
+        color: #854d0e;
+        background: #fef9c3;
+    }
+
+    .alerts-page .badge-low {
+        color: #475569;
+        background: #f1f5f9;
+    }
+
+    .alerts-page .badge-read {
+        color: #475569;
+        background: #f1f5f9;
+    }
+
+    .alerts-page .badge-unread {
+        color: #1d4ed8;
+        background: #dbeafe;
+    }
+
+    .alerts-page .alert-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        flex-shrink: 0;
+        min-width: 125px;
+    }
+
+    .alerts-page .action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 8px 10px;
+        border: 1px solid #dbe2ea;
+        background: #fff;
+        color: #334155;
+        border-radius: 8px;
+        font-size: .79rem;
+        font-weight: 700;
+        white-space: nowrap;
+        transition: .15s ease;
+    }
+
+    .alerts-page .action-btn:hover {
+        background: #f8fafc;
+        border-color: #94a3b8;
+    }
+
+    .alerts-page .action-btn.mark-read {
+        color: #1d4ed8;
+        border-color: #bfdbfe;
+    }
+
+    .alerts-page .action-btn.mark-read:hover {
+        background: #eff6ff;
+    }
+
+    .alerts-page .action-btn.dismiss-btn {
+        color: #b91c1c;
+    }
+
+    .alerts-page .action-btn.dismiss-btn:hover {
+        background: #fef2f2;
+        border-color: #fecaca;
+    }
+
+    .alerts-page .empty-state {
+        text-align: center;
+        padding: 55px 20px;
+    }
+
+    .alerts-page .empty-icon {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 1.8rem;
+        margin: 0 auto 17px;
+    }
+
+    .alerts-page .empty-state h5 {
+        font-weight: 800;
+        margin-bottom: 8px;
+    }
+
+    .alerts-page .empty-state p {
+        color: var(--alert-muted);
+        font-size: .9rem;
+        max-width: 420px;
+        margin: 0 auto;
+    }
+
+    .alerts-page .alert-detail-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 13px;
+        margin-top: 13px;
+        font-size: .86rem;
+    }
+
+    .alerts-page .alert-detail-box[hidden] {
+        display: none !important;
+    }
+
+    .alerts-page .alert-detail-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .alerts-page .alert-detail-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .alerts-page .detail-label {
+        font-weight: 750;
+        color: #475569;
+    }
+
+    .alerts-page .detail-value {
+        color: #334155;
+        overflow-wrap: anywhere;
+    }
+
+    .alerts-page .toolbar-search {
+        position: relative;
+        min-width: 220px;
+        max-width: 320px;
+        flex: 1;
+    }
+
+    .alerts-page .toolbar-search i {
+        position: absolute;
+        left: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #94a3b8;
+    }
+
+    .alerts-page .toolbar-search input {
+        padding-left: 38px;
+        min-height: 42px;
+        border-radius: 9px;
+        border-color: #dbe2ea;
+    }
+
+    .alerts-page .toolbar-search input:focus {
+        border-color: #60a5fa;
+        box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .1);
+    }
+
+    .alerts-page .hidden-by-filter {
+        display: none !important;
+    }
+
+    @media (max-width: 768px) {
+        .alerts-page .alert-item {
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 15px;
+        }
+
+        .alerts-page .alert-main {
+            flex-basis: calc(100% - 65px);
+        }
+
+        .alerts-page .alert-actions {
+            flex-direction: row;
+            flex-wrap: wrap;
+            width: 100%;
+            padding-left: 60px;
+        }
+
+        .alerts-page .action-btn {
+            flex: 1;
+        }
+
+        .alerts-page .section-body {
+            padding: 15px;
+        }
+
+        .alerts-page .section-heading {
+            padding: 16px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .alerts-page .summary-card {
+            padding: 15px;
+        }
+
+        .alerts-page .summary-value {
+            font-size: 1.7rem;
+        }
+
+        .alerts-page .alert-icon {
+            width: 42px;
+            height: 42px;
+            font-size: 1.05rem;
+        }
+
+        .alerts-page .alert-main {
+            flex-basis: calc(100% - 55px);
+        }
+
+        .alerts-page .alert-actions {
+            padding-left: 0;
+        }
+
+        .alerts-page .action-btn {
+            font-size: .75rem;
+            padding: 8px 7px;
+        }
+
+        .alerts-page .filter-bar {
+            gap: 6px;
+        }
+
+        .alerts-page .filter-btn {
+            padding: 8px 10px;
+            font-size: .78rem;
+        }
+    }
+</style>
+
+<div class="alerts-page">
+    {% set alert_list = alerts | default([], true) %}
+    {% set critical_count = alert_list | selectattr('severity', 'equalto', 'CRITICAL') | list | length %}
+    {% set high_count = alert_list | selectattr('severity', 'equalto', 'HIGH') | list | length %}
+    {% set medium_count = alert_list | selectattr('severity', 'equalto', 'MEDIUM') | list | length %}
+    {% set unread_count = alert_list | rejectattr('is_read') | list | length %}
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                <i class="fas fa-shield-alt text-primary me-2"></i>
+                Security Alerts
+            </h1>
+            <p class="page-subtitle">
+                Monitor security events and review alerts requiring guard attention.
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="live-indicator">
+                <span class="live-dot"></span>
+                Alert Monitor
+            </span>
+            <button type="button" class="btn btn-outline-primary btn-sm"
+                    id="refreshAlertsBtn">
+                <i class="fas fa-sync-alt me-1"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="summary-card summary-critical">
+                <div class="summary-top">
+                    <span class="summary-label">Critical Alerts</span>
+                    <span class="summary-icon"><i class="fas fa-radiation-alt"></i></span>
+                </div>
+                <div class="summary-value" id="criticalCount">{{ critical_count }}</div>
+                <div class="summary-caption">Immediate attention required</div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="summary-card summary-high">
+                <div class="summary-top">
+                    <span class="summary-label">High Severity</span>
+                    <span class="summary-icon"><i class="fas fa-exclamation-triangle"></i></span>
+                </div>
+                <div class="summary-value" id="highCount">{{ high_count }}</div>
+                <div class="summary-caption">Important security events</div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="summary-card summary-medium">
+                <div class="summary-top">
+                    <span class="summary-label">Medium Severity</span>
+                    <span class="summary-icon"><i class="fas fa-exclamation-circle"></i></span>
+                </div>
+                <div class="summary-value" id="mediumCount">{{ medium_count }}</div>
+                <div class="summary-caption">Review and follow up</div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="summary-card summary-unread">
+                <div class="summary-top">
+                    <span class="summary-label">Unread Alerts</span>
+                    <span class="summary-icon"><i class="fas fa-envelope"></i></span>
+                </div>
+                <div class="summary-value" id="unreadCount">{{ unread_count }}</div>
+                <div class="summary-caption">Awaiting review</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-heading">
+            <div>
+                <h5><i class="fas fa-bell text-primary me-2"></i>Alert Center</h5>
+                <small class="text-secondary">
+                    Review, filter, and manage security notifications.
+                </small>
+            </div>
+
+            <div class="toolbar-search">
+                <i class="fas fa-search"></i>
+                <input type="search" class="form-control" id="alertSearch"
+                       placeholder="Search alerts..." aria-label="Search alerts">
+            </div>
+        </div>
+
+        <div class="section-body">
+            <div class="filter-bar mb-4" role="group" aria-label="Filter alerts">
+                <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">
+                    All <span class="filter-count" id="allFilterCount">{{ alert_list | length }}</span>
+                </button>
+                <button type="button" class="filter-btn" data-filter="critical" aria-pressed="false">
+                    Critical
+                </button>
+                <button type="button" class="filter-btn" data-filter="high" aria-pressed="false">
+                    High
+                </button>
+                <button type="button" class="filter-btn" data-filter="medium" aria-pressed="false">
+                    Medium
+                </button>
+                <button type="button" class="filter-btn" data-filter="read" aria-pressed="false">
+                    <i class="fas fa-check-double me-1"></i>Read
+                </button>
+                <button type="button" class="filter-btn" data-filter="unread" aria-pressed="false">
+                    <i class="fas fa-envelope me-1"></i>Unread
+                    <span class="filter-count">{{ unread_count }}</span>
+                </button>
+            </div>
+
+            <div class="alert-list" id="alertList">
+                {% for alert in alerts | default([], true) %}
+                    {% set severity = alert.severity | default('MEDIUM', true) | upper %}
+                    {% set alert_type = alert.alert_type | default('SYSTEM', true) | upper %}
+                    {% set is_read = alert.is_read | default(false, true) %}
+                    {% set severity_class = 'critical' if severity == 'CRITICAL' else ('high' if severity == 'HIGH' else ('medium' if severity == 'MEDIUM' else 'low')) %}
+
+                    {% if alert_type == 'BLACKLISTED_VEHICLE' %}
+                        {% set alert_icon = 'fa-ban' %}
+                    {% elif alert_type == 'UNKNOWN_VEHICLE' %}
+                        {% set alert_icon = 'fa-car-crash' %}
+                    {% elif alert_type == 'EXPIRED_PASS' %}
+                        {% set alert_icon = 'fa-calendar-times' %}
+                    {% elif alert_type == 'INVALID_QR' %}
+                        {% set alert_icon = 'fa-qrcode' %}
+                    {% else %}
+                        {% set alert_icon = 'fa-server' %}
+                    {% endif %}
+
+                    <article
+                        class="alert-item severity-{{ severity_class }} {% if not is_read %}is-unread{% endif %}"
+                        data-alert-id="{{ alert.id | default(loop.index, true) }}"
+                        data-severity="{{ severity | lower }}"
+                        data-read="{{ 'true' if is_read else 'false' }}"
+                        data-type="{{ alert_type }}"
+                        data-search="{{ (alert.title | default('', true)) ~ ' ' ~ (alert.message | default('', true)) ~ ' ' ~ (alert.vehicle_number | default('', true)) ~ ' ' ~ (alert.visitor_name | default('', true)) ~ ' ' ~ alert_type }}"
+                        id="alert-{{ alert.id | default(loop.index, true) }}"
+                    >
+                        <div class="alert-icon">
+                            <i class="fas {{ alert_icon }}"></i>
+                        </div>
+
+                        <div class="alert-main">
+                            <div class="alert-title-row">
+                                <h6 class="alert-title">
+                                    {{ alert.title | default('Security Alert', true) }}
+                                </h6>
+
+                                <span class="severity-badge badge-{{ severity_class }}">
+                                    {% if severity == 'CRITICAL' %}
+                                        <i class="fas fa-radiation-alt"></i>
+                                    {% elif severity == 'HIGH' %}
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                    {% elif severity == 'MEDIUM' %}
+                                        <i class="fas fa-exclamation-circle"></i>
+                                    {% else %}
+                                        <i class="fas fa-info-circle"></i>
+                                    {% endif %}
+                                    {{ severity }}
+                                </span>
+
+                                <span class="read-badge {% if is_read %}badge-read{% else %}badge-unread{% endif %}"
+                                      data-read-badge>
+                                    {% if is_read %}
+                                        <i class="fas fa-check-double"></i> Read
+                                    {% else %}
+                                        <i class="fas fa-envelope"></i> Unread
+                                    {% endif %}
+                                </span>
+                            </div>
+
+                            <p class="alert-message">
+                                {{ alert.message | default('No additional details provided.', true) }}
+                            </p>
+
+                            <div class="alert-meta">
+                                <span>
+                                    <i class="fas fa-tag"></i>
+                                    {{ alert_type.replace('_', ' ') }}
+                                </span>
+
+                                {% if alert.vehicle_number | default('', true) %}
+                                <span>
+                                    <i class="fas fa-car"></i>
+                                    {{ alert.vehicle_number }}
+                                </span>
+                                {% endif %}
+
+                                {% if alert.visitor_name | default('', true) %}
+                                <span>
+                                    <i class="fas fa-user"></i>
+                                    {{ alert.visitor_name }}
+                                </span>
+                                {% endif %}
+
+                                <span>
+                                    <i class="far fa-clock"></i>
+                                    <time datetime="{{ alert.created_at | default('', true) }}">
+                                        {{ alert.created_at | default('Time unavailable', true) }}
+                                    </time>
+                                </span>
+                            </div>
+
+                            <div class="alert-detail-box" data-detail-box hidden>
+                                <div class="alert-detail-row">
+                                    <span class="detail-label">Alert ID:</span>
+                                    <span class="detail-value">{{ alert.id | default(loop.index, true) }}</span>
+                                </div>
+                                <div class="alert-detail-row">
+                                    <span class="detail-label">Type:</span>
+                                    <span class="detail-value">{{ alert_type }}</span>
+                                </div>
+                                <div class="alert-detail-row">
+                                    <span class="detail-label">Severity:</span>
+                                    <span class="detail-value">{{ severity }}</span>
+                                </div>
+                                {% if alert.vehicle_number | default('', true) %}
+                                <div class="alert-detail-row">
+                                    <span class="detail-label">Vehicle Number:</span>
+                                    <span class="detail-value">{{ alert.vehicle_number }}</span>
+                                </div>
+                                {% endif %}
+                                {% if alert.visitor_name | default('', true) %}
+                                <div class="alert-detail-row">
+                                    <span class="detail-label">Visitor Name:</span>
+                                    <span class="detail-value">{{ alert.visitor_name }}</span>
+                                </div>
+                                {% endif %}
+                                <div class="alert-detail-row">
+                                    <span class="detail-label">Created At:</span>
+                                    <span class="detail-value">{{ alert.created_at | default('Time unavailable', true) }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert-actions">
+                            <button type="button" class="action-btn mark-read"
+                                    data-action="mark-read"
+                                    {% if is_read %}hidden{% endif %}>
+                                <i class="fas fa-check"></i> Mark as read
+                            </button>
+
+                            <button type="button" class="action-btn"
+                                    data-action="view-details" aria-expanded="false">
+                                <i class="fas fa-eye"></i> View details
+                            </button>
+
+                            <button type="button" class="action-btn dismiss-btn"
+                                    data-action="dismiss">
+                                <i class="fas fa-times"></i> Dismiss
+                            </button>
+                        </div>
+                    </article>
+                {% else %}
+                    <div class="empty-state" id="noAlertsEmptyState">
+                        <div class="empty-icon">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <h5>All Clear — No Security Alerts</h5>
+                        <p>
+                            There are currently no alerts to display. New security events will
+                            appear here when provided by the alert system.
+                        </p>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="empty-state" id="noFilteredAlerts" hidden>
+                <div class="empty-icon">
+                    <i class="fas fa-filter"></i>
+                </div>
+                <h5>No Matching Alerts</h5>
+                <p>
+                    No alerts match the selected filter or search term. Try another filter.
+                </p>
+                <button type="button" class="btn btn-outline-primary btn-sm mt-3" id="resetFiltersBtn">
+                    <i class="fas fa-undo me-1"></i> Reset Filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="small text-secondary mt-3">
+        <i class="fas fa-info-circle me-1"></i>
+        Read and dismiss actions on this page are UI-only until connected to backend endpoints.
+    </div>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    /*
+     * GateKeeper AI alerts.js integration:
+     * - Replace local UI updates with backend requests when endpoints are available.
+     * - For real-time updates, alerts.js can listen for server-sent events or WebSocket messages.
+     * - Never treat a client-side alert dismissal as deletion from the security database.
+     */
+
+    const alertList = document.getElementById("alertList");
+    const filterButtons = document.querySelectorAll("[data-filter]");
+    const searchInput = document.getElementById("alertSearch");
+    const noFilteredAlerts = document.getElementById("noFilteredAlerts");
+    const refreshButton = document.getElementById("refreshAlertsBtn");
+    const resetFiltersButton = document.getElementById("resetFiltersBtn");
+
+    let activeFilter = "all";
+
+    function getCards() {
+        return Array.from(alertList.querySelectorAll(".alert-item"));
+    }
+
+    function updateSummary() {
+        const cards = getCards();
+        const visibleCards = cards.filter(function (card) {
+            return !card.classList.contains("dismissed-ui");
+        });
+
+        const countSeverity = function (severity) {
+            return visibleCards.filter(function (card) {
+                return (card.dataset.severity || "").toLowerCase() === severity;
+            }).length;
+        };
+
+        const unread = visibleCards.filter(function (card) {
+            return card.dataset.read === "false";
+        }).length;
+
+        document.getElementById("criticalCount").textContent = countSeverity("critical");
+        document.getElementById("highCount").textContent = countSeverity("high");
+        document.getElementById("mediumCount").textContent = countSeverity("medium");
+        document.getElementById("unreadCount").textContent = unread;
+
+        const allCount = document.getElementById("allFilterCount");
+        if (allCount) {
+            allCount.textContent = visibleCards.length;
+        }
+    }
+
+    function applyFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        const cards = getCards();
+        let visibleCount = 0;
+
+        cards.forEach(function (card) {
+            if (card.classList.contains("dismissed-ui")) {
+                card.classList.add("hidden-by-filter");
+                return;
+            }
+
+            const severity = (card.dataset.severity || "").toLowerCase();
+            const isRead = card.dataset.read === "true";
+            const searchableText = (card.dataset.search || card.textContent).toLowerCase();
+
+            let matchesFilter = true;
+
+            if (activeFilter === "critical") {
+                matchesFilter = severity === "critical";
+            } else if (activeFilter === "high") {
+                matchesFilter = severity === "high";
+            } else if (activeFilter === "medium") {
+                matchesFilter = severity === "medium";
+            } else if (activeFilter === "read") {
+                matchesFilter = isRead;
+            } else if (activeFilter === "unread") {
+                matchesFilter = !isRead;
+            }
+
+            const matchesSearch = !query || searchableText.includes(query);
+            const visible = matchesFilter && matchesSearch;
+
+            card.classList.toggle("hidden-by-filter", !visible);
+
+            if (visible) {
+                visibleCount += 1;
+            }
+        });
+
+        noFilteredAlerts.hidden = visibleCount !== 0;
+        updateSummary();
+    }
+
+    function setActiveFilter(filter, clickedButton) {
+        activeFilter = filter;
+
+        filterButtons.forEach(function (button) {
+            const isActive = button === clickedButton;
+            button.classList.toggle("active", isActive);
+            button.setAttribute("aria-pressed", String(isActive));
+        });
+
+        applyFilters();
+    }
+
+    filterButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+            setActiveFilter(button.dataset.filter || "all", button);
+        });
+    });
+
+    searchInput.addEventListener("input", applyFilters);
+
+    if (resetFiltersButton) {
+        resetFiltersButton.addEventListener("click", function () {
+            searchInput.value = "";
+            const allButton = document.querySelector('[data-filter="all"]');
+            setActiveFilter("all", allButton);
+        });
+    }
+
+    alertList.addEventListener("click", function (event) {
+        const button = event.target.closest("button[data-action]");
+        if (!button) {
+            return;
+        }
+
+        const card = button.closest(".alert-item");
+        if (!card) {
+            return;
+        }
+
+        const action = button.dataset.action;
+        const alertId = card.dataset.alertId;
+
+        if (action === "mark-read") {
+            // UI-only. Add a backend request here when an endpoint is available.
+            card.dataset.read = "true";
+            card.classList.remove("is-unread");
+
+            const readBadge = card.querySelector("[data-read-badge]");
+            if (readBadge) {
+                readBadge.className = "read-badge badge-read";
+                readBadge.innerHTML = '<i class="fas fa-check-double"></i> Read';
+            }
+
+            button.hidden = true;
+
+            card.dispatchEvent(new CustomEvent("gatekeeper:alert-mark-read", {
+                bubbles: true,
+                detail: { alertId: alertId }
+            }));
+
+            applyFilters();
+        }
+
+        if (action === "view-details") {
+            const detailBox = card.querySelector("[data-detail-box]");
+            if (!detailBox) {
+                return;
+            }
+
+            const willOpen = detailBox.hidden;
+            detailBox.hidden = !willOpen;
+            button.setAttribute("aria-expanded", String(willOpen));
+            button.innerHTML = willOpen
+                ? '<i class="fas fa-eye-slash"></i> Hide details'
+                : '<i class="fas fa-eye"></i> View details';
+        }
+
+        if (action === "dismiss") {
+            const confirmed = window.confirm(
+                "Dismiss this alert from the current view? This will not delete the alert from the database."
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            card.classList.add("dismissed-ui");
+            card.classList.add("hidden-by-filter");
+
+            card.dispatchEvent(new CustomEvent("gatekeeper:alert-dismiss-ui", {
+                bubbles: true,
+                detail: { alertId: alertId }
+            }));
+
+            applyFilters();
+        }
+    });
+
+    refreshButton.addEventListener("click", function () {
+        /*
+         * This is a UI refresh hook, not a server fetch.
+         * alerts.js can listen for this event and request the latest alerts.
+         */
+        window.dispatchEvent(new CustomEvent("gatekeeper:refresh-alerts"));
+
+        const icon = refreshButton.querySelector("i");
+        icon.classList.add("fa-spin");
+
+        window.setTimeout(function () {
+            icon.classList.remove("fa-spin");
+        }, 650);
+    });
+
+    // Optional event for alerts.js to add a new alert card after receiving server data.
+    window.addEventListener("gatekeeper:alert-added", function () {
+        applyFilters();
+    });
+
+    updateSummary();
+    applyFilters();
+})();
+</script>
+{% endblock %}

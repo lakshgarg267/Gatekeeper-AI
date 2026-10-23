@@ -1,0 +1,1329 @@
+
+{% extends "base.html" %}
+
+{% block title %}QR Pass Verification | GateKeeper AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-4 qr-verification-page">
+
+    <style>
+        .qr-verification-page {
+            --qr-primary: #2563eb;
+            --qr-dark: #172033;
+            --qr-muted: #64748b;
+            --qr-border: #e2e8f0;
+            --qr-green: #15803d;
+            --qr-red: #b91c1c;
+            color: var(--qr-dark);
+        }
+
+        .qr-verification-page .page-title {
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+
+        .qr-verification-page .muted {
+            color: var(--qr-muted);
+        }
+
+        .qr-verification-page .qr-panel {
+            background: var(--bs-body-bg, #fff);
+            border: 1px solid var(--qr-border);
+            border-radius: 16px;
+            box-shadow: 0 5px 20px rgba(15, 23, 42, .04);
+            overflow: hidden;
+        }
+
+        .qr-verification-page .panel-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--qr-border);
+        }
+
+        .qr-verification-page .panel-body {
+            padding: 20px;
+        }
+
+        .qr-verification-page .section-title {
+            font-size: 16px;
+            font-weight: 750;
+        }
+
+        .qr-verification-page .scanner-frame {
+            position: relative;
+            width: 100%;
+            min-height: 360px;
+            aspect-ratio: 4 / 3;
+            max-height: 480px;
+            overflow: hidden;
+            border-radius: 14px;
+            background: #0b1220;
+            border: 1px solid #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qr-verification-page #qr-video {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            background: #0b1220;
+        }
+
+        .qr-verification-page .scanner-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+        }
+
+        .qr-verification-page .scanner-placeholder {
+            text-align: center;
+            color: #cbd5e1;
+            max-width: 280px;
+            transition: opacity .2s ease;
+        }
+
+        .qr-verification-page .scanner-placeholder i {
+            font-size: 52px;
+            margin-bottom: 18px;
+            color: #60a5fa;
+        }
+
+        .qr-verification-page .scanner-placeholder h3 {
+            font-size: 17px;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .qr-verification-page .scanner-placeholder p {
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .qr-verification-page .scan-frame {
+            display: none;
+            width: min(65%, 230px);
+            aspect-ratio: 1;
+            border: 2px solid #22c55e;
+            border-radius: 18px;
+            position: relative;
+            box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .30);
+        }
+
+        .qr-verification-page .scan-frame::after {
+            content: "";
+            position: absolute;
+            left: 5%;
+            right: 5%;
+            top: 15%;
+            height: 2px;
+            background: #4ade80;
+            box-shadow: 0 0 12px #4ade80;
+            animation: qr-scan-line 2s ease-in-out infinite;
+        }
+
+        .qr-verification-page .scanner-frame.scanner-active .scan-frame {
+            display: block;
+        }
+
+        .qr-verification-page .scanner-frame.scanner-active .scanner-placeholder {
+            display: none;
+        }
+
+        .qr-verification-page .scanner-frame.scanner-active #qr-video {
+            display: block;
+        }
+
+        .qr-verification-page .scanner-top {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            z-index: 3;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .5px;
+        }
+
+        .qr-verification-page .scanner-bottom {
+            position: absolute;
+            bottom: 15px;
+            left: 16px;
+            right: 16px;
+            z-index: 3;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            color: #cbd5e1;
+            font-size: 11px;
+        }
+
+        .qr-verification-page .camera-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 10px;
+            border-radius: 30px;
+            background: rgba(15, 23, 42, .78);
+        }
+
+        .qr-verification-page .indicator-dot {
+            width: 7px;
+            height: 7px;
+            display: inline-block;
+            background: #94a3b8;
+            border-radius: 50%;
+        }
+
+        .qr-verification-page .indicator-dot.active {
+            background: #4ade80;
+            box-shadow: 0 0 8px rgba(74, 222, 128, .8);
+        }
+
+        .qr-verification-page .scanner-controls .btn {
+            min-height: 46px;
+            font-weight: 650;
+            border-radius: 10px;
+        }
+
+        .qr-verification-page .manual-input {
+            min-height: 48px;
+            border-radius: 10px;
+        }
+
+        .qr-verification-page .verify-btn {
+            min-height: 48px;
+            border-radius: 10px;
+            font-weight: 700;
+        }
+
+        .qr-verification-page .pass-result {
+            border: 1px solid var(--qr-border);
+            border-radius: 14px;
+            overflow: hidden;
+            background: var(--bs-body-bg, #fff);
+        }
+
+        .qr-verification-page .result-banner {
+            padding: 24px 18px;
+            text-align: center;
+            background: #f1f5f9;
+            border-bottom: 1px solid var(--qr-border);
+        }
+
+        .qr-verification-page .result-banner .result-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 13px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #64748b;
+            font-size: 26px;
+        }
+
+        .qr-verification-page .result-banner h3 {
+            font-size: 21px;
+            font-weight: 900;
+            letter-spacing: .3px;
+            margin: 0 0 8px;
+        }
+
+        .qr-verification-page .result-banner p {
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .qr-verification-page .result-banner.granted {
+            background: #f0fdf4;
+            color: #166534;
+            border-bottom-color: #bbf7d0;
+        }
+
+        .qr-verification-page .result-banner.granted .result-icon {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .qr-verification-page .result-banner.denied {
+            background: #fef2f2;
+            color: #991b1b;
+            border-bottom-color: #fecaca;
+        }
+
+        .qr-verification-page .result-banner.denied .result-icon {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .qr-verification-page .result-banner.pending {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .qr-verification-page .result-fields {
+            padding: 20px;
+        }
+
+        .qr-verification-page .detail-item {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--qr-border);
+        }
+
+        .qr-verification-page .detail-item:last-child {
+            border-bottom: 0;
+        }
+
+        .qr-verification-page .detail-label {
+            display: block;
+            font-size: 12px;
+            color: var(--qr-muted);
+            margin-bottom: 5px;
+        }
+
+        .qr-verification-page .detail-value {
+            font-size: 14px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .qr-verification-page .notice {
+            padding: 13px 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .qr-verification-page .notice-warning {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+        }
+
+        .qr-verification-page .notice-danger {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+
+        .qr-verification-page .notice-info {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+        }
+
+        .qr-verification-page .loading-panel {
+            display: none;
+            text-align: center;
+            padding: 15px;
+            color: var(--qr-primary);
+            font-size: 13px;
+            font-weight: 650;
+        }
+
+        .qr-verification-page .loading-panel.visible {
+            display: block;
+        }
+
+        .qr-verification-page .loading-panel .spinner-border {
+            width: 20px;
+            height: 20px;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        .qr-verification-page .workflow-step {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            margin-bottom: 18px;
+        }
+
+        .qr-verification-page .workflow-step:last-child {
+            margin-bottom: 0;
+        }
+
+        .qr-verification-page .step-number {
+            flex-shrink: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #eff6ff;
+            color: #2563eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .qr-verification-page .step-title {
+            font-size: 13px;
+            font-weight: 750;
+            margin-bottom: 3px;
+        }
+
+        .qr-verification-page .step-description {
+            font-size: 12px;
+            color: var(--qr-muted);
+            line-height: 1.5;
+        }
+
+        @keyframes qr-scan-line {
+            0%, 100% { top: 12%; }
+            50% { top: 85%; }
+        }
+
+        @media (max-width: 767.98px) {
+            .qr-verification-page .page-title {
+                font-size: 25px;
+            }
+
+            .qr-verification-page .scanner-frame {
+                min-height: 290px;
+            }
+
+            .qr-verification-page .panel-body {
+                padding: 15px;
+            }
+
+            .qr-verification-page .result-fields {
+                padding: 15px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .qr-verification-page .scan-frame::after {
+                animation: none;
+            }
+        }
+    </style>
+
+    <!-- HEADER -->
+    <div class="d-flex flex-column flex-md-row justify-content-between
+                align-items-md-center gap-3 mb-4">
+
+        <div>
+            <div class="small muted mb-2">
+                <i class="fas fa-shield-alt me-1"></i>
+                GateKeeper AI / Guard Operations
+            </div>
+
+            <h1 class="page-title h2 mb-2">QR Pass Verification</h1>
+
+            <p class="muted mb-0">
+                Scan a digital gate pass or manually enter a pass number to begin verification.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge rounded-pill text-bg-light border px-3 py-2">
+                <i class="fas fa-door-open me-1"></i>
+                {{ gate_name | default('Main Gate', true) }}
+            </span>
+
+            <span class="badge rounded-pill text-bg-light border px-3 py-2">
+                <i class="fas fa-user-shield me-1"></i>
+                {{ guard_name | default('Security Guard', true) }}
+            </span>
+        </div>
+
+    </div>
+
+    <!-- IMPORTANT SECURITY NOTICE -->
+    <div class="notice notice-info mb-4">
+        <i class="fas fa-info-circle me-2"></i>
+        <strong>Verification reminder:</strong>
+        A readable QR code does not automatically mean a pass is valid.
+        Confirm pass validity, date/time, visitor details, and vehicle details
+        using the backend verification result before permitting entry.
+    </div>
+
+    <div class="row g-4">
+
+        <!-- LEFT COLUMN: SCANNER AND MANUAL INPUT -->
+        <div class="col-12 col-xl-7">
+
+            <!-- CAMERA SCANNER -->
+            <div class="qr-panel mb-4">
+
+                <div class="panel-header d-flex justify-content-between
+                            align-items-center flex-wrap gap-2">
+                    <div>
+                        <h2 class="section-title mb-1">
+                            <i class="fas fa-camera text-primary me-2"></i>
+                            QR Scanner
+                        </h2>
+                        <p class="small muted mb-0">
+                            Position the digital pass inside the scanning frame.
+                        </p>
+                    </div>
+
+                    <span class="badge rounded-pill text-bg-light border px-3 py-2"
+                          id="scanner-status-badge">
+                        <span class="indicator-dot me-1"></span>
+                        Scanner Stopped
+                    </span>
+                </div>
+
+                <div class="panel-body">
+
+                    <div class="scanner-frame" id="qr-scanner-frame">
+
+                        <!-- Future camera integration target -->
+                        <video id="qr-video"
+                               autoplay
+                               muted
+                               playsinline
+                               aria-label="QR scanner camera preview"></video>
+
+                        <div class="scanner-overlay">
+                            <div class="scanner-placeholder" id="scanner-placeholder">
+                                <i class="fas fa-qrcode"></i>
+                                <h3>Camera Scanner Ready</h3>
+                                <p class="mb-0">
+                                    Start the scanner to request camera access.
+                                    The live video area is prepared for future QR decoding integration.
+                                </p>
+                            </div>
+
+                            <div class="scan-frame" aria-hidden="true"></div>
+                        </div>
+
+                        <div class="scanner-top">
+                            <span class="camera-indicator">
+                                <i class="fas fa-qrcode"></i>
+                                QR SCANNER
+                            </span>
+
+                            <span class="camera-indicator">
+                                <span class="indicator-dot" id="camera-indicator-dot"></span>
+                                <span id="camera-state-text">CAMERA OFF</span>
+                            </span>
+                        </div>
+
+                        <div class="scanner-bottom">
+                            <span>
+                                <i class="fas fa-crosshairs me-1"></i>
+                                ALIGN QR CODE
+                            </span>
+
+                            <span id="scanner-clock">--:--:--</span>
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex flex-column flex-sm-row gap-2 mt-3 scanner-controls">
+
+                        <button type="button"
+                                class="btn btn-primary flex-fill"
+                                id="start-scanner-btn">
+                            <i class="fas fa-play me-2"></i>
+                            Start Scanner
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-outline-danger flex-fill"
+                                id="stop-scanner-btn"
+                                disabled>
+                            <i class="fas fa-stop me-2"></i>
+                            Stop Scanner
+                        </button>
+
+                    </div>
+
+                    <div class="loading-panel mt-3" id="scanner-loading"
+                         role="status" aria-live="polite">
+                        <span class="spinner-border" aria-hidden="true"></span>
+                        <span id="scanner-loading-text">Preparing camera...</span>
+                    </div>
+
+                    <div class="notice notice-warning mt-3 mb-0"
+                         id="camera-warning" role="alert" hidden>
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Camera unavailable.</strong>
+                        Check browser camera permission and ensure the page is
+                        served over HTTPS or localhost. You can still enter a pass
+                        number manually.
+                    </div>
+
+                    <div class="small muted mt-3">
+                        <i class="fas fa-lock me-1"></i>
+                        Camera access requires your permission. Stop the scanner
+                        when the verification session is finished.
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- MANUAL PASS VERIFICATION -->
+            <div class="qr-panel">
+
+                <div class="panel-header">
+                    <h2 class="section-title mb-1">
+                        <i class="fas fa-keyboard text-primary me-2"></i>
+                        Manual Pass Verification
+                    </h2>
+                    <p class="small muted mb-0">
+                        Enter the pass number if the QR code cannot be scanned.
+                    </p>
+                </div>
+
+                <div class="panel-body">
+
+                    <form id="manual-pass-form" autocomplete="off">
+
+                        <label for="pass-number" class="form-label fw-semibold">
+                            Digital Pass Number
+                        </label>
+
+                        <div class="input-group">
+                            <span class="input-group-text bg-body-tertiary">
+                                <i class="fas fa-id-card text-primary"></i>
+                            </span>
+
+                            <input type="text"
+                                   id="pass-number"
+                                   name="pass_number"
+                                   class="form-control manual-input"
+                                   placeholder="e.g. GK-2026-00125"
+                                   maxlength="100"
+                                   spellcheck="false"
+                                   autocapitalize="characters"
+                                   required
+                                   aria-describedby="pass-number-help">
+                        </div>
+
+                        <div class="form-text mb-3" id="pass-number-help">
+                            Enter the exact pass number printed on the authorized digital pass.
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary w-100 verify-btn"
+                                id="verify-pass-btn">
+                            <i class="fas fa-shield-alt me-2"></i>
+                            Verify Pass
+                        </button>
+
+                    </form>
+
+                    <div class="loading-panel mt-3" id="verification-loading"
+                         role="status" aria-live="polite">
+                        <span class="spinner-border" aria-hidden="true"></span>
+                        <span>Verifying pass details...</span>
+                    </div>
+
+                    <div class="notice notice-danger mt-3 mb-0"
+                         id="invalid-pass-warning" role="alert" hidden>
+                        <i class="fas fa-times-circle me-2"></i>
+                        <strong>Invalid QR / Pass.</strong>
+                        The pass could not be verified. Check the pass number
+                        or ask the authorized administrator to review it.
+                    </div>
+
+                    <div class="notice notice-warning mt-3 mb-0"
+                         id="expired-pass-warning" role="alert" hidden>
+                        <i class="fas fa-clock me-2"></i>
+                        <strong>Expired Pass.</strong>
+                        This pass has expired or is outside its permitted validity
+                        period. Do not grant access unless the backend confirms
+                        a valid authorization.
+                    </div>
+
+                    <div class="notice notice-danger mt-3 mb-0"
+                         id="verification-error" role="alert" hidden>
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Verification unavailable.</strong>
+                        <span id="verification-error-text">
+                            The verification service could not be reached.
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: VERIFICATION RESULT -->
+        <div class="col-12 col-xl-5">
+
+            <div class="qr-panel mb-4">
+
+                <div class="panel-header d-flex justify-content-between
+                            align-items-center gap-2">
+                    <div>
+                        <h2 class="section-title mb-1">
+                            <i class="fas fa-clipboard-check text-primary me-2"></i>
+                            Verification Result
+                        </h2>
+                        <p class="small muted mb-0">
+                            Pass details and access decision.
+                        </p>
+                    </div>
+
+                    <span class="badge text-bg-light border"
+                          id="result-status-badge">
+                        Awaiting Scan
+                    </span>
+                </div>
+
+                <div class="panel-body">
+
+                    <div class="pass-result">
+
+                        <!-- ACCESS GRANTED / DENIED DISPLAY -->
+                        <div class="result-banner pending"
+                             id="access-result-banner"
+                             role="status"
+                             aria-live="assertive">
+
+                            <div class="result-icon" id="access-result-icon">
+                                <i class="fas fa-hourglass-half"></i>
+                            </div>
+
+                            <h3 id="access-result-title">AWAITING VERIFICATION</h3>
+
+                            <p id="access-result-description">
+                                Scan a QR code or enter a pass number to check authorization.
+                            </p>
+
+                        </div>
+
+                        <!-- PASS INFORMATION -->
+                        <div class="result-fields">
+
+                            <div class="detail-item">
+                                <span class="detail-label">Pass Number</span>
+                                <div class="detail-value font-monospace"
+                                     id="result-pass-number">—</div>
+                            </div>
+
+                            <div class="detail-item">
+                                <span class="detail-label">Visitor</span>
+                                <div class="detail-value" id="result-visitor">—</div>
+                            </div>
+
+                            <div class="detail-item">
+                                <span class="detail-label">Vehicle</span>
+                                <div class="detail-value font-monospace"
+                                     id="result-vehicle">—</div>
+                            </div>
+
+                            <div class="row g-3">
+
+                                <div class="col-6">
+                                    <div class="detail-item">
+                                        <span class="detail-label">Valid From</span>
+                                        <div class="detail-value"
+                                             id="result-valid-from">—</div>
+                                    </div>
+                                </div>
+
+                                <div class="col-6">
+                                    <div class="detail-item">
+                                        <span class="detail-label">Valid Until</span>
+                                        <div class="detail-value"
+                                             id="result-valid-until">—</div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="detail-item">
+                                <span class="detail-label">Pass Status</span>
+                                <div class="detail-value" id="result-pass-status">
+                                    Awaiting verification
+                                </div>
+                            </div>
+
+                            <div class="detail-item">
+                                <span class="detail-label">Verification Time</span>
+                                <div class="detail-value" id="result-verified-at">—</div>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="d-grid mt-3">
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                id="reset-verification-btn">
+                            <i class="fas fa-redo me-2"></i>
+                            Clear / New Verification
+                        </button>
+                    </div>
+
+                    <div class="notice notice-warning mt-3 mb-0">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        <strong>Security rule:</strong>
+                        Only show ACCESS GRANTED after receiving a trusted,
+                        successful verification result from the backend.
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- GUARD WORKFLOW -->
+            <div class="qr-panel">
+
+                <div class="panel-header">
+                    <h2 class="section-title mb-1">
+                        <i class="fas fa-list-check text-primary me-2"></i>
+                        Guard Verification Checklist
+                    </h2>
+                    <p class="small muted mb-0">
+                        Follow these checks before allowing entry.
+                    </p>
+                </div>
+
+                <div class="panel-body">
+
+                    <div class="workflow-step">
+                        <div class="step-number">1</div>
+                        <div>
+                            <div class="step-title">Scan the QR Pass</div>
+                            <div class="step-description">
+                                Position the visitor's digital pass in the scanner frame
+                                or enter its pass number manually.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">2</div>
+                        <div>
+                            <div class="step-title">Check Pass Validity</div>
+                            <div class="step-description">
+                                Confirm the pass is authentic, active, and within its
+                                permitted date and time.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <div>
+                            <div class="step-title">Confirm Visitor and Vehicle</div>
+                            <div class="step-description">
+                                Match the displayed visitor and registration details
+                                against the person and vehicle at the gate.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">4</div>
+                        <div>
+                            <div class="step-title">Follow the Access Decision</div>
+                            <div class="step-description">
+                                Grant entry only when the trusted verification result
+                                explicitly authorizes access. Refer uncertain cases
+                                to the supervisor.
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="d-flex flex-column flex-sm-row justify-content-between
+                align-items-sm-center gap-2 small muted mt-4">
+        <span>
+            <i class="fas fa-shield-alt me-1"></i>
+            GateKeeper AI · QR Pass Verification
+        </span>
+        <span>
+            <i class="fas fa-clock me-1"></i>
+            Local time: <span id="page-clock">--:--:--</span>
+        </span>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    "use strict";
+
+    /*
+     * GateKeeper AI - QR Pass Verification UI
+     *
+     * Prepared for a future qr_scanner.js integration.
+     *
+     * This file does NOT decode QR codes or implement a verification API.
+     * The camera preview only requests permission and displays the video.
+     *
+     * Integrate the trusted Member 4 backend by connecting:
+     *   1. QR decoding -> pass number
+     *   2. Pass number -> server-side verification
+     *   3. Server response -> renderVerificationResult()
+     *
+     * Never accept a client-side QR value as proof of authorization.
+     */
+
+    const $ = (id) => document.getElementById(id);
+
+    const video = $("qr-video");
+    const scannerFrame = $("qr-scanner-frame");
+    const startButton = $("start-scanner-btn");
+    const stopButton = $("stop-scanner-btn");
+    const scannerBadge = $("scanner-status-badge");
+    const cameraWarning = $("camera-warning");
+    const scannerLoading = $("scanner-loading");
+    const scannerLoadingText = $("scanner-loading-text");
+    const cameraStateText = $("camera-state-text");
+    const cameraIndicatorDot = $("camera-indicator-dot");
+
+    const manualForm = $("manual-pass-form");
+    const passInput = $("pass-number");
+    const verifyButton = $("verify-pass-btn");
+    const verificationLoading = $("verification-loading");
+
+    let mediaStream = null;
+    let isVerifying = false;
+
+    function setHidden(element, hidden) {
+        if (element) element.hidden = hidden;
+    }
+
+    function hideMessages() {
+        [
+            "invalid-pass-warning",
+            "expired-pass-warning",
+            "verification-error"
+        ].forEach(function (id) {
+            setHidden($(id), true);
+        });
+    }
+
+    function setScannerStatus(active, label) {
+        if (scannerBadge) {
+            scannerBadge.innerHTML =
+                '<span class="indicator-dot ' +
+                (active ? 'active' : '') +
+                ' me-1"></span>' + label;
+        }
+
+        if (cameraStateText) {
+            cameraStateText.textContent = active ? "CAMERA ON" : "CAMERA OFF";
+        }
+
+        if (cameraIndicatorDot) {
+            cameraIndicatorDot.classList.toggle("active", active);
+        }
+
+        if (scannerFrame) {
+            scannerFrame.classList.toggle("scanner-active", active);
+        }
+
+        if (startButton) startButton.disabled = active;
+        if (stopButton) stopButton.disabled = !active;
+    }
+
+    function showScannerLoading(show, message) {
+        if (scannerLoading) {
+            scannerLoading.classList.toggle("visible", show);
+        }
+
+        if (scannerLoadingText && message) {
+            scannerLoadingText.textContent = message;
+        }
+
+        if (startButton) {
+            startButton.disabled = show || Boolean(mediaStream);
+        }
+    }
+
+    function stopScanner() {
+        if (mediaStream) {
+            mediaStream.getTracks().forEach(function (track) {
+                track.stop();
+            });
+        }
+
+        mediaStream = null;
+
+        if (video) {
+            video.pause();
+            video.srcObject = null;
+        }
+
+        showScannerLoading(false);
+        setScannerStatus(false, "Scanner Stopped");
+
+        /*
+         * Future integration:
+         * qr_scanner.js should stop its decoder/listeners here as well.
+         */
+        document.dispatchEvent(new CustomEvent("gatekeeper:qr-scanner-stopped"));
+    }
+
+    async function startScanner() {
+        hideMessages();
+        setHidden(cameraWarning, true);
+
+        if (!navigator.mediaDevices ||
+            typeof navigator.mediaDevices.getUserMedia !== "function") {
+            setHidden(cameraWarning, false);
+            setScannerStatus(false, "Camera Unsupported");
+            return;
+        }
+
+        if (mediaStream) {
+            return;
+        }
+
+        showScannerLoading(true, "Requesting camera permission...");
+
+        try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: {
+                    facingMode: { ideal: "environment" },
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                }
+            });
+
+            if (video) {
+                video.srcObject = mediaStream;
+                await video.play();
+            }
+
+            showScannerLoading(false);
+            setScannerStatus(true, "Camera Active");
+
+            /*
+             * Future qr_scanner.js can listen for this event, access
+             * document.getElementById("qr-video"), and attach its decoder.
+             * Starting the camera alone does not decode QR codes.
+             */
+            document.dispatchEvent(new CustomEvent("gatekeeper:qr-scanner-started", {
+                detail: {
+                    videoElement: video
+                }
+            }));
+
+        } catch (error) {
+            stopScanner();
+            setHidden(cameraWarning, false);
+            setScannerStatus(false, "Camera Unavailable");
+
+            console.error("QR scanner camera initialization failed:", error);
+        } finally {
+            showScannerLoading(false);
+        }
+    }
+
+    function resetResult() {
+        $("result-pass-number").textContent = "—";
+        $("result-visitor").textContent = "—";
+        $("result-vehicle").textContent = "—";
+        $("result-valid-from").textContent = "—";
+        $("result-valid-until").textContent = "—";
+        $("result-pass-status").textContent = "Awaiting verification";
+        $("result-verified-at").textContent = "—";
+
+        const banner = $("access-result-banner");
+
+        banner.className = "result-banner pending";
+        $("access-result-icon").innerHTML =
+            '<i class="fas fa-hourglass-half"></i>';
+        $("access-result-title").textContent = "AWAITING VERIFICATION";
+        $("access-result-description").textContent =
+            "Scan a QR code or enter a pass number to check authorization.";
+
+        $("result-status-badge").textContent = "Awaiting Scan";
+
+        hideMessages();
+    }
+
+    /*
+     * Render a trusted response returned by the Flask verification API.
+     *
+     * Expected response shape:
+     * {
+     *   valid: true,
+     *   expired: false,
+     *   pass_number: "GK-2026-00125",
+     *   visitor: "Visitor Name",
+     *   vehicle: "UP14AB1234",
+     *   valid_from: "...",
+     *   valid_until: "...",
+     *   status: "Active",
+     *   access_granted: true,
+     *   message: "Pass verified successfully"
+     * }
+     *
+     * Align property names with Member 4's actual API contract.
+     */
+    function renderVerificationResult(data) {
+        resetResult();
+
+        const banner = $("access-result-banner");
+        const decisionIcon = $("access-result-icon");
+        const title = $("access-result-title");
+        const description = $("access-result-description");
+
+        $("result-pass-number").textContent = data.pass_number || "—";
+        $("result-visitor").textContent = data.visitor || "—";
+        $("result-vehicle").textContent = data.vehicle || "—";
+        $("result-valid-from").textContent = data.valid_from || "—";
+        $("result-valid-until").textContent = data.valid_until || "—";
+        $("result-pass-status").textContent = data.status || "Unknown";
+        $("result-verified-at").textContent = new Date().toLocaleString();
+
+        /*
+         * An expired or invalid pass must never receive ACCESS GRANTED,
+         * even if the client response contains conflicting properties.
+         */
+        if (data.expired === true) {
+            banner.className = "result-banner denied";
+            decisionIcon.innerHTML = '<i class="fas fa-clock"></i>';
+            title.textContent = "ACCESS DENIED";
+            description.textContent =
+                data.message || "This pass has expired.";
+            $("result-status-badge").textContent = "Expired";
+            setHidden($("expired-pass-warning"), false);
+            return;
+        }
+
+        if (data.valid !== true) {
+            banner.className = "result-banner denied";
+            decisionIcon.innerHTML = '<i class="fas fa-times-circle"></i>';
+            title.textContent = "ACCESS DENIED";
+            description.textContent =
+                data.message || "The pass is invalid or could not be verified.";
+            $("result-status-badge").textContent = "Invalid";
+            setHidden($("invalid-pass-warning"), false);
+            return;
+        }
+
+        /*
+         * A pass being valid is not necessarily sufficient to permit entry.
+         * The backend must explicitly return access_granted: true.
+         */
+        if (data.access_granted === true) {
+            banner.className = "result-banner granted";
+            decisionIcon.innerHTML = '<i class="fas fa-check-circle"></i>';
+            title.textContent = "ACCESS GRANTED";
+            description.textContent =
+                data.message || "The backend authorized access.";
+            $("result-status-badge").textContent = "Authorized";
+            return;
+        }
+
+        banner.className = "result-banner denied";
+        decisionIcon.innerHTML = '<i class="fas fa-ban"></i>';
+        title.textContent = "ACCESS DENIED";
+        description.textContent =
+            data.message || "The pass has not been authorized for entry.";
+        $("result-status-badge").textContent = "Not Authorized";
+    }
+
+    /*
+     * API integration placeholder.
+     *
+     * Replace this function with the actual endpoint supplied by Member 4.
+     * Do not guess a Flask endpoint or mark a pass as valid without a
+     * successful response from the trusted verification service.
+     */
+    async function verifyPass(passNumber) {
+        if (isVerifying) return;
+
+        isVerifying = true;
+        hideMessages();
+
+        if (verificationLoading) {
+            verificationLoading.classList.add("visible");
+        }
+
+        if (verifyButton) {
+            verifyButton.disabled = true;
+            verifyButton.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-2" ' +
+                'aria-hidden="true"></span>Verifying...';
+        }
+
+        try {
+            /*
+             * BACKEND INTEGRATION REQUIRED:
+             *
+             * Example only — use the real endpoint and request schema
+             * agreed with Member 4:
+             *
+             * const response = await fetch("/guard/api/verify-pass", {
+             *     method: "POST",
+             *     headers: {
+             *         "Content-Type": "application/json"
+             *     },
+             *     body: JSON.stringify({ pass_number: passNumber })
+             * });
+             *
+             * if (!response.ok) {
+             *     throw new Error("Verification service unavailable.");
+             * }
+             *
+             * const data = await response.json();
+             * renderVerificationResult(data);
+             *
+             * Until the real endpoint is connected, do not display
+             * fabricated pass details or authorization decisions.
+             */
+
+            setHidden($("verification-error"), false);
+            $("verification-error-text").textContent =
+                "Backend verification is not connected yet. Connect this page " +
+                "to Member 4's trusted Flask verification endpoint.";
+
+            $("result-pass-number").textContent = passNumber;
+            $("result-pass-status").textContent = "Not verified";
+            $("result-verified-at").textContent = new Date().toLocaleString();
+
+            const banner = $("access-result-banner");
+            banner.className = "result-banner pending";
+
+            $("access-result-icon").innerHTML =
+                '<i class="fas fa-plug"></i>';
+            $("access-result-title").textContent = "VERIFICATION UNAVAILABLE";
+            $("access-result-description").textContent =
+                "No trusted verification response was received.";
+
+            $("result-status-badge").textContent = "Not Connected";
+
+        } catch (error) {
+            console.error("Pass verification failed:", error);
+
+            setHidden($("verification-error"), false);
+            $("verification-error-text").textContent =
+                "The verification service could not be reached. Access has not been authorized.";
+
+            const banner = $("access-result-banner");
+            banner.className = "result-banner pending";
+
+            $("access-result-icon").innerHTML =
+                '<i class="fas fa-exclamation-triangle"></i>';
+            $("access-result-title").textContent = "VERIFICATION UNAVAILABLE";
+            $("access-result-description").textContent =
+                "Check the verification service before proceeding.";
+
+            $("result-status-badge").textContent = "Unavailable";
+
+        } finally {
+            isVerifying = false;
+
+            if (verificationLoading) {
+                verificationLoading.classList.remove("visible");
+            }
+
+            if (verifyButton) {
+                verifyButton.disabled = false;
+                verifyButton.innerHTML =
+                    '<i class="fas fa-shield-alt me-2"></i>Verify Pass';
+            }
+        }
+    }
+
+    if (startButton) {
+        startButton.addEventListener("click", startScanner);
+    }
+
+    if (stopButton) {
+        stopButton.addEventListener("click", stopScanner);
+    }
+
+    if (manualForm) {
+        manualForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const passNumber = passInput.value.trim();
+
+            hideMessages();
+
+            if (!passNumber) {
+                passInput.focus();
+                passInput.classList.add("is-invalid");
+                return;
+            }
+
+            passInput.classList.remove("is-invalid");
+            verifyPass(passNumber);
+        });
+    }
+
+    if (passInput) {
+        passInput.addEventListener("input", function () {
+            passInput.classList.remove("is-invalid");
+        });
+    }
+
+    const resetButton = $("reset-verification-btn");
+
+    if (resetButton) {
+        resetButton.addEventListener("click", function () {
+            if (manualForm) manualForm.reset();
+
+            if (passInput) {
+                passInput.classList.remove("is-invalid");
+            }
+
+            resetResult();
+        });
+    }
+
+    function updateClock() {
+        const now = new Date().toLocaleTimeString();
+
+        if ($("scanner-clock")) {
+            $("scanner-clock").textContent = now;
+        }
+
+        if ($("page-clock")) {
+            $("page-clock").textContent = now;
+        }
+    }
+
+    updateClock();
+    window.setInterval(updateClock, 1000);
+
+    /*
+     * qr_scanner.js integration contract:
+     *
+     * - Use #qr-video as the video source.
+     * - Attach QR decoding after the gatekeeper:qr-scanner-started event.
+     * - Stop decoding on gatekeeper:qr-scanner-stopped.
+     * - When a QR is decoded, extract its pass number and call the real
+     *   verification API.
+     * - Pass the trusted JSON response to renderVerificationResult().
+     *
+     * For a separate script to call this function, expose a controlled
+     * integration hook after your scanner/API contract is finalized.
+     */
+
+    window.addEventListener("beforeunload", stopScanner);
+
+})();
+</script>
+{% endblock %}

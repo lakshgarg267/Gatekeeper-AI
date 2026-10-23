@@ -1,0 +1,916 @@
+
+{% extends "base.html" %}
+
+{% block title %}Record Gate Entry | GateKeeper AI{% endblock %}
+
+{% block content %}
+<style>
+    .entry-page {
+        --entry-primary: #2563eb;
+        --entry-border: #e5e7eb;
+        --entry-muted: #64748b;
+        color: #1e293b;
+        padding-bottom: 28px;
+    }
+
+    .entry-page .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+
+    .entry-page .page-title {
+        font-size: clamp(1.5rem, 3vw, 2rem);
+        font-weight: 800;
+        margin: 0 0 5px;
+    }
+
+    .entry-page .page-subtitle {
+        color: var(--entry-muted);
+        margin: 0;
+        font-size: .95rem;
+    }
+
+    .entry-page .entry-card {
+        background: #fff;
+        border: 1px solid var(--entry-border);
+        border-radius: 16px;
+        box-shadow: 0 5px 18px rgba(15, 23, 42, .045);
+        margin-bottom: 22px;
+        overflow: hidden;
+    }
+
+    .entry-page .card-heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 17px 20px;
+        border-bottom: 1px solid #edf0f4;
+        font-weight: 750;
+        font-size: 1rem;
+    }
+
+    .entry-page .heading-icon {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #eff6ff;
+        color: var(--entry-primary);
+    }
+
+    .entry-page .card-body-custom {
+        padding: 22px;
+    }
+
+    .entry-page .form-label {
+        font-weight: 650;
+        font-size: .88rem;
+        margin-bottom: 7px;
+        color: #334155;
+    }
+
+    .entry-page .form-control,
+    .entry-page .form-select {
+        min-height: 44px;
+        border-color: #dbe2ea;
+        border-radius: 9px;
+        font-size: .93rem;
+    }
+
+    .entry-page .form-control:focus,
+    .entry-page .form-select:focus {
+        border-color: #60a5fa;
+        box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .1);
+    }
+
+    .entry-page .method-option {
+        display: block;
+        position: relative;
+        cursor: pointer;
+        height: 100%;
+    }
+
+    .entry-page .method-option input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .entry-page .method-content {
+        border: 1px solid #dbe2ea;
+        border-radius: 12px;
+        padding: 17px 12px;
+        text-align: center;
+        height: 100%;
+        transition: .2s ease;
+        background: #fff;
+    }
+
+    .entry-page .method-content i {
+        display: block;
+        font-size: 1.45rem;
+        margin-bottom: 9px;
+        color: #64748b;
+    }
+
+    .entry-page .method-content strong {
+        display: block;
+        font-size: .95rem;
+    }
+
+    .entry-page .method-content small {
+        display: block;
+        color: var(--entry-muted);
+        margin-top: 4px;
+        font-size: .76rem;
+    }
+
+    .entry-page .method-option input:checked + .method-content {
+        border-color: var(--entry-primary);
+        background: #eff6ff;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, .08);
+    }
+
+    .entry-page .method-option input:checked + .method-content i {
+        color: var(--entry-primary);
+    }
+
+    .entry-page .decision-panel {
+        border-radius: 16px;
+        padding: 22px;
+        background: #f8fafc;
+        border: 1px solid var(--entry-border);
+    }
+
+    .entry-page .decision-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .entry-page .decision-btn {
+        min-height: 92px;
+        border: 2px solid transparent;
+        border-radius: 13px;
+        color: #fff;
+        font-size: clamp(1rem, 2.5vw, 1.2rem);
+        font-weight: 800;
+        letter-spacing: .3px;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    .entry-page .decision-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 16px rgba(15, 23, 42, .12);
+    }
+
+    .entry-page .decision-btn i {
+        display: block;
+        font-size: 1.45rem;
+        margin-bottom: 7px;
+    }
+
+    .entry-page .allow-btn {
+        background: #15803d;
+    }
+
+    .entry-page .allow-btn.active {
+        border-color: #86efac;
+        box-shadow: 0 0 0 3px rgba(22, 163, 74, .15);
+    }
+
+    .entry-page .deny-btn {
+        background: #b91c1c;
+    }
+
+    .entry-page .deny-btn.active {
+        border-color: #fca5a5;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, .15);
+    }
+
+    .entry-page .verification-status {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px;
+        border-radius: 12px;
+        border: 1px solid #dbe2ea;
+        background: #fff;
+        margin-bottom: 15px;
+    }
+
+    .entry-page .status-icon {
+        width: 42px;
+        height: 42px;
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 1.2rem;
+    }
+
+    .entry-page .status-title {
+        font-weight: 750;
+        margin-bottom: 3px;
+    }
+
+    .entry-page .status-description {
+        color: var(--entry-muted);
+        font-size: .83rem;
+        margin: 0;
+    }
+
+    .entry-page .result-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 12px;
+        border-radius: 30px;
+        font-size: .8rem;
+        font-weight: 750;
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .entry-page .result-badge.verified {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .entry-page .result-badge.rejected {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .entry-page .confirmation-panel {
+        text-align: center;
+        border: 1px dashed #cbd5e1;
+        background: #f8fafc;
+        border-radius: 14px;
+        padding: 23px 16px;
+        margin-top: 18px;
+    }
+
+    .entry-page .confirmation-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        color: #64748b;
+        font-size: 1.5rem;
+        margin: 0 auto 12px;
+    }
+
+    .entry-page .confirmation-panel h5 {
+        font-weight: 800;
+        margin-bottom: 6px;
+    }
+
+    .entry-page .confirmation-panel p {
+        color: var(--entry-muted);
+        font-size: .88rem;
+        margin: 0;
+    }
+
+    .entry-page .confirm-btn {
+        min-height: 50px;
+        border-radius: 10px;
+        font-weight: 750;
+        letter-spacing: .2px;
+    }
+
+    .entry-page .table thead th {
+        background: #f8fafc;
+        color: #64748b;
+        text-transform: uppercase;
+        font-size: .73rem;
+        letter-spacing: .45px;
+        white-space: nowrap;
+        padding: 14px 16px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .entry-page .table tbody td {
+        padding: 15px 16px;
+        vertical-align: middle;
+        font-size: .87rem;
+    }
+
+    .entry-page .table-responsive {
+        overflow-x: auto;
+    }
+
+    .entry-page .empty-state {
+        text-align: center;
+        color: #64748b;
+        padding: 34px 15px !important;
+    }
+
+    .entry-page .empty-state i {
+        display: block;
+        font-size: 1.8rem;
+        margin-bottom: 9px;
+        color: #94a3b8;
+    }
+
+    .entry-page .reason-wrap {
+        display: none;
+        margin-top: 18px;
+    }
+
+    .entry-page .reason-wrap.show {
+        display: block;
+    }
+
+    .entry-page .required-star {
+        color: #dc2626;
+    }
+
+    @media (max-width: 576px) {
+        .entry-page .card-body-custom {
+            padding: 16px;
+        }
+
+        .entry-page .card-heading {
+            padding: 15px 16px;
+        }
+
+        .entry-page .decision-panel {
+            padding: 15px;
+        }
+
+        .entry-page .decision-buttons {
+            gap: 9px;
+        }
+
+        .entry-page .decision-btn {
+            min-height: 82px;
+            padding: 10px 5px;
+        }
+    }
+</style>
+
+<div class="entry-page">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                <i class="fas fa-clipboard-check text-primary me-2"></i>
+                Record Gate Entry
+            </h1>
+            <p class="page-subtitle">
+                Verify visitor and vehicle details, then record the gate decision.
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="result-badge">
+                <i class="fas fa-shield-alt"></i>
+                Guard Control
+            </span>
+            <span class="result-badge">
+                <i class="fas fa-door-open"></i>
+                {{ gate_name | default('Main Gate', true) }}
+            </span>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('guard.record_entry') if false else '#' }}" id="entryForm">
+        {# Replace the placeholder action with your actual Flask endpoint when integrating. #}
+
+        <div class="entry-card">
+            <div class="card-heading">
+                <span class="heading-icon"><i class="fas fa-fingerprint"></i></span>
+                Verification Method
+            </div>
+
+            <div class="card-body-custom">
+                <div class="row g-3">
+                    <div class="col-4">
+                        <label class="method-option">
+                            <input type="radio" name="verification_method" value="QR"
+                                   {% if verification_method | default('Manual', true) == 'QR' %}checked{% endif %}>
+                            <span class="method-content">
+                                <i class="fas fa-qrcode"></i>
+                                <strong>QR Scan</strong>
+                                <small>Scan visitor pass</small>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="col-4">
+                        <label class="method-option">
+                            <input type="radio" name="verification_method" value="ANPR"
+                                   {% if verification_method | default('Manual', true) == 'ANPR' %}checked{% endif %}>
+                            <span class="method-content">
+                                <i class="fas fa-car-side"></i>
+                                <strong>ANPR</strong>
+                                <small>Plate recognition</small>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="col-4">
+                        <label class="method-option">
+                            <input type="radio" name="verification_method" value="Manual"
+                                   {% if verification_method | default('Manual', true) == 'Manual' %}checked{% endif %}>
+                            <span class="method-content">
+                                <i class="fas fa-keyboard"></i>
+                                <strong>Manual</strong>
+                                <small>Enter details</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <div class="entry-card">
+                    <div class="card-heading">
+                        <span class="heading-icon"><i class="fas fa-user"></i></span>
+                        Visitor Details
+                    </div>
+
+                    <div class="card-body-custom">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="visitor_name" class="form-label">
+                                    Visitor Name <span class="required-star">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="visitor_name"
+                                       name="visitor_name"
+                                       value="{{ visitor_name | default('', true) }}"
+                                       placeholder="Enter full name" required>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="phone" class="form-label">
+                                    Phone Number <span class="required-star">*</span>
+                                </label>
+                                <input type="tel" class="form-control" id="phone" name="phone"
+                                       value="{{ phone | default('', true) }}"
+                                       placeholder="Enter phone number"
+                                       pattern="[0-9+\-\s()]{7,20}" required>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="purpose" class="form-label">
+                                    Purpose of Visit <span class="required-star">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="purpose" name="purpose"
+                                       value="{{ purpose | default('', true) }}"
+                                       placeholder="e.g. Meeting, delivery, maintenance" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="entry-card">
+                    <div class="card-heading">
+                        <span class="heading-icon"><i class="fas fa-car"></i></span>
+                        Vehicle Details
+                    </div>
+
+                    <div class="card-body-custom">
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label for="vehicle_number" class="form-label">Vehicle Number</label>
+                                <input type="text" class="form-control text-uppercase"
+                                       id="vehicle_number" name="vehicle_number"
+                                       value="{{ vehicle_number | default('', true) }}"
+                                       placeholder="e.g. UP14AB1234">
+                            </div>
+
+                            <div class="col-md-5">
+                                <label for="vehicle_type" class="form-label">Vehicle Type</label>
+                                <select class="form-select" id="vehicle_type" name="vehicle_type">
+                                    <option value="">Select type</option>
+                                    {% for type in ['Two Wheeler', 'Car', 'SUV', 'Commercial Vehicle', 'Bus', 'Truck', 'Bicycle', 'Other'] %}
+                                    <option value="{{ type }}"
+                                        {% if vehicle_type | default('', true) == type %}selected{% endif %}>
+                                        {{ type }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="gate_id" class="form-label">
+                                    Entry Gate <span class="required-star">*</span>
+                                </label>
+                                <select class="form-select" id="gate_id" name="gate_id" required>
+                                    {% set gates = available_gates | default([], true) %}
+                                    {% if gates %}
+                                        <option value="">Select gate</option>
+                                        {% for gate in gates %}
+                                            {% if gate is mapping %}
+                                            <option value="{{ gate.get('id', '') }}"
+                                                {% if gate.get('id', '') | string == gate_id | default('', true) | string %}selected{% endif %}>
+                                                {{ gate.get('name', 'Gate') }}
+                                            </option>
+                                            {% else %}
+                                            <option value="{{ gate }}"
+                                                {% if gate | string == gate_id | default('', true) | string %}selected{% endif %}>
+                                                {{ gate }}
+                                            </option>
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% else %}
+                                        <option value="{{ gate_id | default('main-gate', true) }}" selected>
+                                            {{ gate_name | default('Main Gate', true) }}
+                                        </option>
+                                    {% endif %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="pass_number" class="form-label">Pass Number</label>
+                                <input type="text" class="form-control" id="pass_number"
+                                       name="pass_number"
+                                       value="{{ pass_number | default('', true) }}"
+                                       placeholder="Enter or scan pass number">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="entry-card">
+                    <div class="card-heading">
+                        <span class="heading-icon"><i class="fas fa-shield-alt"></i></span>
+                        Verification Result
+                    </div>
+
+                    <div class="card-body-custom">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                            <div>
+                                <div class="fw-bold mb-1">Current Verification Status</div>
+                                <small class="text-secondary">Review the result before confirming entry.</small>
+                            </div>
+                            {% set current_result = verification_result | default('Pending', true) %}
+                            <span id="verificationBadge"
+                                  class="result-badge {% if current_result == 'Verified' %}verified{% elif current_result in ['Rejected', 'Blacklisted', 'Unregistered'] %}rejected{% endif %}">
+                                <i class="fas fa-circle"></i>
+                                <span id="verificationBadgeText">{{ current_result }}</span>
+                            </span>
+                        </div>
+
+                        <input type="hidden" name="verification_result" id="verification_result"
+                               value="{{ current_result }}">
+
+                        <div class="verification-status">
+                            <div class="status-icon"><i class="fas fa-qrcode"></i></div>
+                            <div>
+                                <div class="status-title">Pass / QR Verification</div>
+                                <p class="status-description" id="qrStatus">
+                                    {{ qr_status | default('Awaiting verification', true) }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="verification-status">
+                            <div class="status-icon"><i class="fas fa-car-side"></i></div>
+                            <div>
+                                <div class="status-title">Vehicle Verification</div>
+                                <p class="status-description" id="vehicleStatus">
+                                    {{ vehicle_status | default('Vehicle details not verified', true) }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="verification-status mb-0">
+                            <div class="status-icon"><i class="fas fa-database"></i></div>
+                            <div>
+                                <div class="status-title">Database / Blacklist Check</div>
+                                <p class="status-description" id="databaseStatus">
+                                    {{ database_status | default('Awaiting database check', true) }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="reason-wrap" id="reasonWrap">
+                            <label for="denial_reason" class="form-label">
+                                Reason for Denied Entry <span class="required-star">*</span>
+                            </label>
+                            <textarea class="form-control" id="denial_reason" name="denial_reason"
+                                      rows="3"
+                                      placeholder="Explain why entry is being denied">{{ denial_reason | default('', true) }}</textarea>
+                            <small class="text-secondary">Provide a clear reason for the security record.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="entry-card">
+                    <div class="card-heading">
+                        <span class="heading-icon"><i class="fas fa-door-open"></i></span>
+                        Entry Confirmation
+                    </div>
+
+                    <div class="card-body-custom">
+                        <div class="decision-panel">
+                            <div class="text-center mb-4">
+                                <div class="fw-bold fs-5 mb-1">Gate Access Decision</div>
+                                <p class="text-secondary small mb-0">
+                                    Select the appropriate decision after checking the visitor.
+                                </p>
+                            </div>
+
+                            <input type="hidden" name="entry_decision" id="entry_decision"
+                                   value="{{ entry_decision | default('', true) }}">
+
+                            <div class="decision-buttons">
+                                <button type="button" class="decision-btn allow-btn" id="allowEntryBtn"
+                                        aria-pressed="false">
+                                    <i class="fas fa-check-circle"></i>
+                                    ALLOW ENTRY
+                                </button>
+
+                                <button type="button" class="decision-btn deny-btn" id="denyEntryBtn"
+                                        aria-pressed="false">
+                                    <i class="fas fa-ban"></i>
+                                    DENY ENTRY
+                                </button>
+                            </div>
+
+                            <div class="confirmation-panel" id="confirmationPanel" aria-live="polite">
+                                <div class="confirmation-icon" id="confirmationIcon">
+                                    <i class="fas fa-hourglass-half"></i>
+                                </div>
+                                <h5 id="confirmationTitle">Decision Pending</h5>
+                                <p id="confirmationText">
+                                    Select ALLOW ENTRY or DENY ENTRY to prepare the entry record.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="fw-bold">Entry Checklist</span>
+                                <i class="fas fa-clipboard-list text-secondary"></i>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <i class="fas fa-check-circle text-secondary" id="visitorCheckIcon"></i>
+                                <span class="small">Visitor details provided</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <i class="fas fa-check-circle text-secondary" id="gateCheckIcon"></i>
+                                <span class="small">Entry gate selected</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-check-circle text-secondary" id="decisionCheckIcon"></i>
+                                <span class="small">Access decision selected</span>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <button type="submit" class="btn btn-primary w-100 confirm-btn" id="confirmEntryBtn">
+                            <i class="fas fa-clipboard-check me-2"></i>
+                            Confirm Entry
+                        </button>
+
+                        <p class="text-secondary small text-center mt-3 mb-0">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Review all details before submitting.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="entry-card">
+        <div class="card-heading justify-content-between flex-wrap">
+            <div class="d-flex align-items-center gap-2">
+                <span class="heading-icon"><i class="fas fa-history"></i></span>
+                Recent Gate Entries
+            </div>
+            <span class="result-badge">
+                <i class="fas fa-list"></i>
+                {{ recent_entries | default([], true) | length }} records
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Visitor</th>
+                        <th>Vehicle Number</th>
+                        <th>Pass Number</th>
+                        <th>Gate</th>
+                        <th>Entry Time</th>
+                        <th>Decision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in recent_entries | default([], true) %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">
+                                {{ entry.get('visitor_name', entry.get('name', 'Unknown')) if entry is mapping else entry }}
+                            </div>
+                            {% if entry is mapping %}
+                            <small class="text-secondary">
+                                {{ entry.get('purpose', '—') }}
+                            </small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if entry is mapping %}
+                                {{ entry.get('vehicle_number', '—') or '—' }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if entry is mapping %}
+                                {{ entry.get('pass_number', '—') or '—' }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if entry is mapping %}
+                                {{ entry.get('gate_name', entry.get('gate', 'Main Gate')) }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if entry is mapping %}
+                                {{ entry.get('entry_time', entry.get('created_at', '—')) or '—' }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if entry is mapping %}
+                                {% set decision = entry.get('entry_decision', entry.get('decision', entry.get('status', 'Pending'))) %}
+                                {% if decision|string|lower in ['allow', 'allowed', 'granted', 'approved', 'entry allowed'] %}
+                                    <span class="result-badge verified">
+                                        <i class="fas fa-check-circle"></i> Allowed
+                                    </span>
+                                {% elif decision|string|lower in ['deny', 'denied', 'rejected', 'blocked', 'entry denied'] %}
+                                    <span class="result-badge rejected">
+                                        <i class="fas fa-ban"></i> Denied
+                                    </span>
+                                {% else %}
+                                    <span class="result-badge">{{ decision }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="result-badge">Pending</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="empty-state">
+                            <i class="fas fa-folder-open"></i>
+                            <div class="fw-semibold mb-1">No recent entries</div>
+                            <span class="small">Confirmed gate entries will appear here when provided by the backend.</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    const form = document.getElementById("entryForm");
+    const allowBtn = document.getElementById("allowEntryBtn");
+    const denyBtn = document.getElementById("denyEntryBtn");
+    const decisionInput = document.getElementById("entry_decision");
+    const reasonWrap = document.getElementById("reasonWrap");
+    const reasonInput = document.getElementById("denial_reason");
+    const confirmationIcon = document.getElementById("confirmationIcon");
+    const confirmationTitle = document.getElementById("confirmationTitle");
+    const confirmationText = document.getElementById("confirmationText");
+    const verificationBadge = document.getElementById("verificationBadge");
+    const verificationBadgeText = document.getElementById("verificationBadgeText");
+    const verificationResultInput = document.getElementById("verification_result");
+
+    function setDecision(decision) {
+        decisionInput.value = decision;
+
+        allowBtn.classList.toggle("active", decision === "ALLOW");
+        denyBtn.classList.toggle("active", decision === "DENY");
+
+        allowBtn.setAttribute("aria-pressed", String(decision === "ALLOW"));
+        denyBtn.setAttribute("aria-pressed", String(decision === "DENY"));
+
+        reasonWrap.classList.toggle("show", decision === "DENY");
+        reasonInput.required = decision === "DENY";
+
+        if (decision === "ALLOW") {
+            confirmationIcon.style.background = "#dcfce7";
+            confirmationIcon.style.color = "#15803d";
+            confirmationIcon.innerHTML = '<i class="fas fa-check-circle"></i>';
+            confirmationTitle.textContent = "Entry Marked for Approval";
+            confirmationText.textContent =
+                "The entry is marked ALLOW. Confirm the form to submit the record.";
+        } else {
+            confirmationIcon.style.background = "#fee2e2";
+            confirmationIcon.style.color = "#b91c1c";
+            confirmationIcon.innerHTML = '<i class="fas fa-ban"></i>';
+            confirmationTitle.textContent = "Entry Marked for Denial";
+            confirmationText.textContent =
+                "The entry is marked DENY. Provide a reason and confirm the form to submit the record.";
+        }
+
+        document.getElementById("decisionCheckIcon").className =
+            "fas fa-check-circle text-success";
+
+        updateChecklist();
+    }
+
+    function updateChecklist() {
+        const visitorName = document.getElementById("visitor_name").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const purpose = document.getElementById("purpose").value.trim();
+        const gate = document.getElementById("gate_id").value;
+
+        document.getElementById("visitorCheckIcon").className =
+            "fas fa-check-circle " +
+            (visitorName && phone && purpose ? "text-success" : "text-secondary");
+
+        document.getElementById("gateCheckIcon").className =
+            "fas fa-check-circle " + (gate ? "text-success" : "text-secondary");
+    }
+
+    allowBtn.addEventListener("click", function () {
+        setDecision("ALLOW");
+    });
+
+    denyBtn.addEventListener("click", function () {
+        setDecision("DENY");
+    });
+
+    ["visitor_name", "phone", "purpose", "gate_id"].forEach(function (id) {
+        document.getElementById(id).addEventListener("input", updateChecklist);
+        document.getElementById(id).addEventListener("change", updateChecklist);
+    });
+
+    document.getElementById("vehicle_number").addEventListener("input", function () {
+        this.value = this.value.toUpperCase();
+    });
+
+    form.addEventListener("submit", function (event) {
+        updateChecklist();
+
+        if (!decisionInput.value) {
+            event.preventDefault();
+            alert("Please select ALLOW ENTRY or DENY ENTRY before confirming.");
+            return;
+        }
+
+        if (decisionInput.value === "DENY" && !reasonInput.value.trim()) {
+            event.preventDefault();
+            reasonInput.focus();
+            alert("Please enter a reason for denying entry.");
+            return;
+        }
+
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            form.reportValidity();
+            return;
+        }
+
+        // Backend submission and final access control must be handled server-side.
+    });
+
+    const initialDecision = decisionInput.value;
+    if (initialDecision === "ALLOW" || initialDecision === "DENY") {
+        setDecision(initialDecision);
+    }
+
+    updateChecklist();
+
+    // Optional integration point for future QR/ANPR scripts:
+    // window.dispatchEvent(new CustomEvent("gatekeeper:entry-data", {
+    //     detail: { visitorName: "...", vehicleNumber: "...", passNumber: "..." }
+    // }));
+})();
+</script>
+{% endblock %}

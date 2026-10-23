@@ -1,0 +1,1413 @@
+
+{% extends "base.html" %}
+
+{% block title %}AI Vehicle Verification | GateKeeper AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-4 vehicle-check-page">
+
+    <style>
+        .vehicle-check-page {
+            --vc-primary: #2563eb;
+            --vc-dark: #172033;
+            --vc-muted: #64748b;
+            --vc-border: #e2e8f0;
+            --vc-green: #15803d;
+            --vc-red: #b91c1c;
+            color: var(--vc-dark);
+        }
+
+        .vehicle-check-page .page-title {
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+
+        .vehicle-check-page .muted {
+            color: var(--vc-muted);
+        }
+
+        .vehicle-check-page .vc-panel {
+            background: var(--bs-body-bg, #fff);
+            border: 1px solid var(--vc-border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(15, 23, 42, .04);
+        }
+
+        .vehicle-check-page .panel-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--vc-border);
+        }
+
+        .vehicle-check-page .panel-body {
+            padding: 20px;
+        }
+
+        .vehicle-check-page .section-title {
+            font-size: 16px;
+            font-weight: 750;
+        }
+
+        .vehicle-check-page .camera-frame {
+            position: relative;
+            min-height: 330px;
+            aspect-ratio: 16 / 10;
+            background: #0b1220;
+            border: 1px solid #1e293b;
+            border-radius: 13px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .vehicle-check-page #vehicle-camera {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #0b1220;
+        }
+
+        .vehicle-check-page .camera-placeholder {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 25px;
+            color: #cbd5e1;
+            pointer-events: none;
+        }
+
+        .vehicle-check-page .camera-placeholder i {
+            font-size: 48px;
+            color: #60a5fa;
+            margin-bottom: 15px;
+        }
+
+        .vehicle-check-page .camera-placeholder h3 {
+            font-size: 17px;
+            font-weight: 750;
+            color: #fff;
+        }
+
+        .vehicle-check-page .camera-placeholder p {
+            max-width: 310px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .vehicle-check-page .camera-frame.camera-active .camera-placeholder {
+            display: none;
+        }
+
+        .vehicle-check-page .camera-frame.camera-active #vehicle-camera {
+            display: block;
+        }
+
+        .vehicle-check-page .camera-grid {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: .15;
+            background-image:
+                linear-gradient(rgba(148, 163, 184, .5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, .5) 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+
+        .vehicle-check-page .camera-hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            z-index: 3;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            align-items: center;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 750;
+            letter-spacing: .4px;
+            pointer-events: none;
+        }
+
+        .vehicle-check-page .hud-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(15, 23, 42, .85);
+            padding: 8px 11px;
+            border-radius: 30px;
+        }
+
+        .vehicle-check-page .hud-dot {
+            width: 7px;
+            height: 7px;
+            background: #94a3b8;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .vehicle-check-page .hud-dot.online {
+            background: #4ade80;
+            box-shadow: 0 0 8px rgba(74, 222, 128, .8);
+        }
+
+        .vehicle-check-page .plate-guide {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: min(70%, 360px);
+            height: 80px;
+            transform: translate(-50%, -50%);
+            border: 2px solid rgba(74, 222, 128, .9);
+            border-radius: 10px;
+            z-index: 2;
+            pointer-events: none;
+            box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .16);
+        }
+
+        .vehicle-check-page .camera-footer {
+            position: absolute;
+            left: 16px;
+            right: 16px;
+            bottom: 15px;
+            z-index: 3;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            color: #cbd5e1;
+            font-size: 11px;
+            pointer-events: none;
+        }
+
+        .vehicle-check-page .vc-btn {
+            min-height: 46px;
+            border-radius: 10px;
+            font-weight: 700;
+        }
+
+        .vehicle-check-page .loading-state {
+            display: none;
+            text-align: center;
+            color: var(--vc-primary);
+            font-size: 13px;
+            font-weight: 650;
+            padding: 15px;
+        }
+
+        .vehicle-check-page .loading-state.visible {
+            display: block;
+        }
+
+        .vehicle-check-page .ai-status-card {
+            padding: 14px;
+            border: 1px solid var(--vc-border);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            height: 100%;
+        }
+
+        .vehicle-check-page .ai-status-icon {
+            width: 40px;
+            height: 40px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            color: #64748b;
+            border-radius: 11px;
+            font-size: 17px;
+        }
+
+        .vehicle-check-page .ai-status-icon.online {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .vehicle-check-page .ai-status-icon.error {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .vehicle-check-page .ai-status-icon.pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .vehicle-check-page .ai-status-label {
+            font-size: 12px;
+            color: var(--vc-muted);
+            margin-bottom: 4px;
+        }
+
+        .vehicle-check-page .ai-status-value {
+            font-size: 13px;
+            font-weight: 750;
+        }
+
+        .vehicle-check-page .plate-card {
+            background: #f8fafc;
+            border: 1px solid var(--vc-border);
+            border-radius: 13px;
+            padding: 18px;
+        }
+
+        .vehicle-check-page .plate-label {
+            font-size: 12px;
+            color: var(--vc-muted);
+            font-weight: 650;
+            margin-bottom: 10px;
+        }
+
+        .vehicle-check-page .plate-number {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 68px;
+            padding: 12px;
+            border: 3px solid #334155;
+            border-radius: 9px;
+            background: #fff;
+            color: #0f172a;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: clamp(22px, 3vw, 31px);
+            font-weight: 900;
+            letter-spacing: 2px;
+            overflow-wrap: anywhere;
+            text-align: center;
+        }
+
+        .vehicle-check-page .plate-confidence {
+            font-size: 12px;
+            color: var(--vc-muted);
+            margin-top: 10px;
+        }
+
+        .vehicle-check-page .decision-panel {
+            padding: 23px 15px;
+            border-radius: 13px;
+            text-align: center;
+            border: 1px solid var(--vc-border);
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .vehicle-check-page .decision-panel .decision-icon {
+            font-size: 34px;
+            margin-bottom: 10px;
+        }
+
+        .vehicle-check-page .decision-panel h3 {
+            font-size: 23px;
+            font-weight: 900;
+            letter-spacing: .4px;
+            margin-bottom: 8px;
+        }
+
+        .vehicle-check-page .decision-panel p {
+            font-size: 13px;
+            margin-bottom: 0;
+        }
+
+        .vehicle-check-page .decision-panel.granted {
+            background: #f0fdf4;
+            color: #166534;
+            border-color: #86efac;
+        }
+
+        .vehicle-check-page .decision-panel.denied {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fca5a5;
+        }
+
+        .vehicle-check-page .decision-panel.pending {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .vehicle-check-page .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 13px 0;
+            border-bottom: 1px solid var(--vc-border);
+        }
+
+        .vehicle-check-page .detail-row:last-child {
+            border-bottom: 0;
+        }
+
+        .vehicle-check-page .detail-label {
+            font-size: 13px;
+            color: var(--vc-muted);
+        }
+
+        .vehicle-check-page .detail-value {
+            text-align: right;
+            font-size: 13px;
+            font-weight: 750;
+            overflow-wrap: anywhere;
+        }
+
+        .vehicle-check-page .result-badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .vehicle-check-page .badge-registered {
+            color: #166534;
+            background: #dcfce7;
+        }
+
+        .vehicle-check-page .badge-unregistered {
+            color: #92400e;
+            background: #fef3c7;
+        }
+
+        .vehicle-check-page .badge-blacklisted {
+            color: #991b1b;
+            background: #fee2e2;
+        }
+
+        .vehicle-check-page .badge-unknown {
+            color: #475569;
+            background: #e2e8f0;
+        }
+
+        .vehicle-check-page .vc-table th {
+            padding: 13px 15px;
+            font-size: 11px;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            color: var(--vc-muted);
+            white-space: nowrap;
+        }
+
+        .vehicle-check-page .vc-table td {
+            padding: 14px 15px;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .vehicle-check-page .empty-state {
+            text-align: center;
+            padding: 30px 15px;
+            color: var(--vc-muted);
+            font-size: 13px;
+        }
+
+        .vehicle-check-page .notice {
+            padding: 13px 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .vehicle-check-page .notice-warning {
+            color: #92400e;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+        }
+
+        .vehicle-check-page .notice-danger {
+            color: #991b1b;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+        }
+
+        .vehicle-check-page .notice-info {
+            color: #1e40af;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+        }
+
+        @media (max-width: 767.98px) {
+            .vehicle-check-page .page-title {
+                font-size: 25px;
+            }
+
+            .vehicle-check-page .panel-body {
+                padding: 15px;
+            }
+
+            .vehicle-check-page .camera-frame {
+                min-height: 270px;
+            }
+
+            .vehicle-check-page .plate-guide {
+                height: 65px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .vehicle-check-page * {
+                scroll-behavior: auto !important;
+            }
+        }
+    </style>
+
+    <!-- PAGE HEADER -->
+    <div class="d-flex flex-column flex-md-row justify-content-between
+                align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="small muted mb-2">
+                <i class="fas fa-shield-alt me-1"></i>
+                GateKeeper AI / Guard Operations
+            </div>
+
+            <h1 class="page-title h2 mb-2">AI Vehicle Verification</h1>
+
+            <p class="muted mb-0">
+                Capture vehicle images, detect registration plates, and review vehicle authorization.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge rounded-pill text-bg-light border px-3 py-2">
+                <i class="fas fa-door-open me-1"></i>
+                {{ gate_name | default('Main Gate', true) }}
+            </span>
+
+            <span class="badge rounded-pill text-bg-light border px-3 py-2">
+                <i class="fas fa-user-shield me-1"></i>
+                {{ guard_name | default('Security Guard', true) }}
+            </span>
+        </div>
+    </div>
+
+    <div class="notice notice-info mb-4">
+        <i class="fas fa-info-circle me-2"></i>
+        <strong>Security reminder:</strong>
+        OCR only reads a plate number. The backend must verify the vehicle against
+        the registered vehicle database and blacklist before making an access decision.
+    </div>
+
+    <!-- AI COMPONENT STATUS -->
+    <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1">AI System Status</h2>
+                <p class="small muted mb-0">
+                    Current camera and verification component status.
+                </p>
+            </div>
+
+            <span class="badge text-bg-light border">
+                <i class="fas fa-microchip me-1"></i> AI Monitor
+            </span>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-6 col-xl-3">
+                <div class="ai-status-card">
+                    <div class="ai-status-icon" id="camera-status-icon">
+                        <i class="fas fa-video"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="ai-status-label">Camera</div>
+                        <div class="ai-status-value" id="camera-status-text">
+                            {{ camera_status | default('Offline', true) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <div class="ai-status-card">
+                    <div class="ai-status-icon" id="plate-status-icon">
+                        <i class="fas fa-crosshairs"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="ai-status-label">Plate Detection</div>
+                        <div class="ai-status-value" id="plate-status-text">
+                            {{ plate_detection_status | default('Standby', true) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <div class="ai-status-card">
+                    <div class="ai-status-icon" id="ocr-status-icon">
+                        <i class="fas fa-font"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="ai-status-label">OCR Engine</div>
+                        <div class="ai-status-value" id="ocr-status-text">
+                            {{ ocr_status | default('Standby', true) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <div class="ai-status-card">
+                    <div class="ai-status-icon" id="database-status-icon">
+                        <i class="fas fa-database"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="ai-status-label">Database Verification</div>
+                        <div class="ai-status-value" id="database-status-text">
+                            {{ database_status | default('Not Checked', true) }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <div class="row g-4 mb-4">
+
+        <!-- CAMERA AND CAPTURE -->
+        <div class="col-12 col-xl-7">
+            <div class="vc-panel h-100">
+
+                <div class="panel-header d-flex justify-content-between
+                            align-items-center flex-wrap gap-2">
+                    <div>
+                        <h2 class="section-title mb-1">
+                            <i class="fas fa-camera text-primary me-2"></i>
+                            Vehicle Camera
+                        </h2>
+                        <p class="small muted mb-0">
+                            Position the vehicle or number plate in the camera view.
+                        </p>
+                    </div>
+
+                    <span class="badge text-bg-light border" id="camera-feed-badge">
+                        Camera Stopped
+                    </span>
+                </div>
+
+                <div class="panel-body">
+
+                    <div class="camera-frame" id="vehicle-camera-frame">
+
+                        <!-- Future camera.js integration target -->
+                        <video id="vehicle-camera"
+                               autoplay
+                               muted
+                               playsinline
+                               aria-label="Live vehicle camera preview"></video>
+
+                        <div class="camera-grid"></div>
+
+                        <div class="camera-placeholder" id="camera-placeholder">
+                            <i class="fas fa-video"></i>
+                            <h3>Vehicle Camera Preview</h3>
+                            <p class="mb-0">
+                                Start the camera to display a live video feed.
+                                Plate detection and OCR will be connected through the AI module.
+                            </p>
+                        </div>
+
+                        <div class="camera-hud">
+                            <span class="hud-pill">
+                                <i class="fas fa-car"></i> VEHICLE MONITOR
+                            </span>
+
+                            <span class="hud-pill">
+                                <span class="hud-dot" id="camera-hud-dot"></span>
+                                <span id="camera-hud-status">OFFLINE</span>
+                            </span>
+                        </div>
+
+                        <div class="plate-guide" aria-hidden="true"></div>
+
+                        <div class="camera-footer">
+                            <span>
+                                <i class="fas fa-crosshairs me-1"></i>
+                                PLATE DETECTION ZONE
+                            </span>
+                            <span id="camera-time">--:--:--</span>
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex flex-column flex-sm-row gap-2 mt-3">
+
+                        <button type="button"
+                                class="btn btn-primary vc-btn flex-fill"
+                                id="start-camera-btn">
+                            <i class="fas fa-play me-2"></i>
+                            Start Camera
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-success vc-btn flex-fill"
+                                id="capture-detect-btn"
+                                disabled>
+                            <i class="fas fa-crosshairs me-2"></i>
+                            Capture / Detect
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-outline-secondary vc-btn"
+                                id="stop-camera-btn"
+                                disabled>
+                            <i class="fas fa-stop me-2"></i>
+                            Stop
+                        </button>
+
+                    </div>
+
+                    <div class="loading-state" id="camera-loading" role="status">
+                        <span class="spinner-border spinner-border-sm me-2"
+                              aria-hidden="true"></span>
+                        <span id="camera-loading-message">
+                            Initializing camera...
+                        </span>
+                    </div>
+
+                    <div class="notice notice-warning mt-3 mb-0"
+                         id="camera-error" role="alert" hidden>
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Camera unavailable.</strong>
+                        Check browser permissions and use HTTPS or localhost.
+                        You can connect a supported OpenCV camera stream through the backend module.
+                    </div>
+
+                    <div class="notice notice-info mt-3 mb-0"
+                         id="detection-message">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Camera capture is available in the browser. Actual plate detection
+                        and OCR require integration with the OpenCV/EasyOCR backend.
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- DETECTION RESULT -->
+        <div class="col-12 col-xl-5">
+            <div class="vc-panel h-100">
+
+                <div class="panel-header">
+                    <h2 class="section-title mb-1">
+                        <i class="fas fa-id-card text-primary me-2"></i>
+                        Detected Number Plate
+                    </h2>
+                    <p class="small muted mb-0">
+                        AI-recognized registration number and database result.
+                    </p>
+                </div>
+
+                <div class="panel-body">
+
+                    <div class="plate-card mb-3">
+                        <div class="plate-label">
+                            <i class="fas fa-car-side me-1"></i>
+                            DETECTED NUMBER PLATE
+                        </div>
+
+                        <div class="plate-number" id="detected-plate-number">
+                            {{ detected_vehicle | default('NOT DETECTED', true) }}
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center
+                                    gap-2 flex-wrap plate-confidence">
+                            <span>
+                                <i class="fas fa-brain me-1"></i>
+                                OCR Confidence
+                            </span>
+                            <span id="ocr-confidence">
+                                {{ ocr_confidence | default('—', true) }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Large access decision -->
+                    <div class="decision-panel pending mb-3"
+                         id="vehicle-access-panel"
+                         role="status"
+                         aria-live="assertive">
+
+                        <div class="decision-icon" id="vehicle-access-icon">
+                            <i class="fas fa-hourglass-half"></i>
+                        </div>
+
+                        <h3 id="vehicle-access-title">AWAITING VERIFICATION</h3>
+
+                        <p id="vehicle-access-description">
+                            Capture a vehicle and verify its registration status.
+                        </p>
+
+                    </div>
+
+                    <!-- Vehicle registration classification -->
+                    <div class="detail-row">
+                        <span class="detail-label">Verification Result</span>
+                        <span class="detail-value">
+                            <span class="result-badge badge-unknown"
+                                  id="vehicle-verification-result">
+                                Unknown
+                            </span>
+                        </span>
+                    </div>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Owner</span>
+                        <span class="detail-value" id="vehicle-owner">
+                            {{ vehicle_details.owner | default('—', true) if vehicle_details is defined and vehicle_details else '—' }}
+                        </span>
+                    </div>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Vehicle Type</span>
+                        <span class="detail-value" id="vehicle-type">
+                            {{ vehicle_details.vehicle_type | default('—', true) if vehicle_details is defined and vehicle_details else '—' }}
+                        </span>
+                    </div>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Registration Status</span>
+                        <span class="detail-value" id="vehicle-registration-status">
+                            {{ vehicle_details.status | default('Not Verified', true) if vehicle_details is defined and vehicle_details else 'Not Verified' }}
+                        </span>
+                    </div>
+
+                    <div class="detail-row">
+                        <span class="detail-label">Last Verification</span>
+                        <span class="detail-value" id="vehicle-verified-at">
+                            —
+                        </span>
+                    </div>
+
+                    <div class="notice notice-danger mt-3 mb-0"
+                         id="blacklist-warning" role="alert" hidden>
+                        <i class="fas fa-ban me-2"></i>
+                        <strong>Blacklisted vehicle.</strong>
+                        Do not allow entry. Follow the institution's security procedure
+                        and notify the authorized supervisor.
+                    </div>
+
+                    <div class="notice notice-warning mt-3 mb-0"
+                         id="unknown-vehicle-warning" role="alert" hidden>
+                        <i class="fas fa-question-circle me-2"></i>
+                        <strong>Vehicle unknown or unregistered.</strong>
+                        Do not treat the vehicle as authorized. Request manual review
+                        according to the gate security policy.
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- RECENT DETECTIONS -->
+    <div class="vc-panel mb-4">
+
+        <div class="panel-header d-flex flex-column flex-sm-row
+                    justify-content-between align-items-sm-center gap-2">
+            <div>
+                <h2 class="section-title mb-1">
+                    <i class="fas fa-history text-primary me-2"></i>
+                    Recent Vehicle Detections
+                </h2>
+                <p class="small muted mb-0">
+                    Recent plate recognition and vehicle verification records.
+                </p>
+            </div>
+
+            <button type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    id="refresh-detections-btn">
+                <i class="fas fa-sync-alt me-1"></i>
+                Refresh UI
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover vc-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Number Plate</th>
+                        <th>Vehicle Type</th>
+                        <th>Owner</th>
+                        <th>Verification</th>
+                        <th>Access Decision</th>
+                    </tr>
+                </thead>
+
+                <tbody id="recent-detections-body">
+
+                    {% set detection_items = recent_detections | default(detections | default([], true), true) %}
+
+                    {% for detection in detection_items %}
+                    {% set detection_status = detection.verification_result | default(detection.status | default('unknown', true), true) | lower %}
+                    {% set access_status = detection.access_decision | default('unknown', true) | lower %}
+
+                    <tr>
+                        <td class="text-nowrap">
+                            {{ detection.time | default(detection.timestamp | default('—', true), true) }}
+                        </td>
+
+                        <td class="font-monospace fw-bold">
+                            {{ detection.vehicle_number | default(detection.plate_number | default('—', true), true) }}
+                        </td>
+
+                        <td>
+                            {{ detection.vehicle_type | default('—', true) }}
+                        </td>
+
+                        <td>
+                            {{ detection.owner | default('—', true) }}
+                        </td>
+
+                        <td>
+                            {% if detection_status == 'registered' %}
+                                <span class="result-badge badge-registered">Registered</span>
+                            {% elif detection_status == 'unregistered' %}
+                                <span class="result-badge badge-unregistered">Unregistered</span>
+                            {% elif detection_status == 'blacklisted' %}
+                                <span class="result-badge badge-blacklisted">Blacklisted</span>
+                            {% else %}
+                                <span class="result-badge badge-unknown">Unknown</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if access_status in ['granted', 'allow', 'allowed'] %}
+                                <span class="text-success fw-bold">
+                                    <i class="fas fa-check-circle me-1"></i>Granted
+                                </span>
+                            {% elif access_status in ['denied', 'deny', 'blocked'] %}
+                                <span class="text-danger fw-bold">
+                                    <i class="fas fa-times-circle me-1"></i>Denied
+                                </span>
+                            {% else %}
+                                <span class="text-secondary fw-semibold">
+                                    <i class="fas fa-minus-circle me-1"></i>Not decided
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    {% else %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <i class="fas fa-car fs-2 mb-3 d-block"></i>
+                                <div class="fw-bold mb-1">No vehicle detections yet</div>
+                                <div>
+                                    Detection history will appear here when records
+                                    are supplied by the backend.
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+        <div class="px-3 py-3 border-top small muted" id="detection-refresh-status">
+            Displaying server-provided detection records.
+        </div>
+
+    </div>
+
+    <div class="d-flex flex-column flex-sm-row justify-content-between
+                align-items-sm-center gap-2 small muted">
+        <span>
+            <i class="fas fa-shield-alt me-1"></i>
+            GateKeeper AI · Vehicle Verification
+        </span>
+
+        <span>
+            <i class="fas fa-clock me-1"></i>
+            Local time: <span id="page-clock">--:--:--</span>
+        </span>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    "use strict";
+
+    /*
+     * GateKeeper AI - Vehicle Verification UI
+     *
+     * Future integration files:
+     *   camera.js  -> camera access, frame capture, camera lifecycle
+     *   vehicle.js -> plate detection request, OCR response, database lookup
+     *
+     * This template does not implement OpenCV, EasyOCR, plate recognition,
+     * database queries, or actual access authorization.
+     */
+
+    const $ = (id) => document.getElementById(id);
+
+    const video = $("vehicle-camera");
+    const cameraFrame = $("vehicle-camera-frame");
+    const startButton = $("start-camera-btn");
+    const stopButton = $("stop-camera-btn");
+    const captureButton = $("capture-detect-btn");
+    const cameraLoading = $("camera-loading");
+
+    let cameraStream = null;
+    let captureInProgress = false;
+
+    function setHidden(element, hidden) {
+        if (element) element.hidden = hidden;
+    }
+
+    function setLoading(show, message) {
+        if (cameraLoading) {
+            cameraLoading.classList.toggle("visible", show);
+        }
+
+        const label = $("camera-loading-message");
+
+        if (label && message) {
+            label.textContent = message;
+        }
+    }
+
+    function setAIStatus(component, status, label) {
+        const textElement = $(component + "-status-text");
+        const iconElement = $(component + "-status-icon");
+
+        if (textElement) {
+            textElement.textContent = label;
+        }
+
+        if (iconElement) {
+            iconElement.classList.remove("online", "error", "pending");
+
+            const normalized = String(status).toLowerCase();
+
+            if (["online", "ready", "success", "active"].includes(normalized)) {
+                iconElement.classList.add("online");
+            } else if (["error", "offline", "failed", "unavailable"].includes(normalized)) {
+                iconElement.classList.add("error");
+            } else {
+                iconElement.classList.add("pending");
+            }
+        }
+    }
+
+    function setCameraStatus(active, label) {
+        if (cameraFrame) {
+            cameraFrame.classList.toggle("camera-active", active);
+        }
+
+        if ($("camera-feed-badge")) {
+            $("camera-feed-badge").textContent = label;
+        }
+
+        if ($("camera-hud-status")) {
+            $("camera-hud-status").textContent = active ? "ONLINE" : "OFFLINE";
+        }
+
+        if ($("camera-hud-dot")) {
+            $("camera-hud-dot").classList.toggle("online", active);
+        }
+
+        if (startButton) {
+            startButton.disabled = active;
+        }
+
+        if (stopButton) {
+            stopButton.disabled = !active;
+        }
+
+        if (captureButton) {
+            captureButton.disabled = !active || captureInProgress;
+        }
+
+        setAIStatus("camera", active ? "online" : "offline",
+            active ? "Online" : "Offline");
+    }
+
+    async function startCamera() {
+        setHidden($("camera-error"), true);
+
+        if (!navigator.mediaDevices ||
+            typeof navigator.mediaDevices.getUserMedia !== "function") {
+            setHidden($("camera-error"), false);
+            setCameraStatus(false, "Unavailable");
+            return;
+        }
+
+        if (cameraStream) return;
+
+        setLoading(true, "Requesting camera permission...");
+        startButton.disabled = true;
+
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                audio: false,
+                video: {
+                    facingMode: { ideal: "environment" },
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                }
+            });
+
+            video.srcObject = cameraStream;
+            await video.play();
+
+            setCameraStatus(true, "Camera Online");
+            setAIStatus("plate", "pending", "Ready for detection");
+            setAIStatus("ocr", "pending", "Waiting for OCR");
+            setAIStatus("database", "pending", "Not Checked");
+
+            /*
+             * camera.js can listen for this event to initialize additional
+             * camera or capture functionality.
+             */
+            document.dispatchEvent(new CustomEvent(
+                "gatekeeper:vehicle-camera-started",
+                { detail: { videoElement: video } }
+            ));
+
+        } catch (error) {
+            console.error("Camera initialization failed:", error);
+
+            stopCamera();
+            setHidden($("camera-error"), false);
+            setCameraStatus(false, "Unavailable");
+        } finally {
+            setLoading(false);
+
+            if (!cameraStream && startButton) {
+                startButton.disabled = false;
+            }
+        }
+    }
+
+    function stopCamera() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(function (track) {
+                track.stop();
+            });
+        }
+
+        cameraStream = null;
+
+        if (video) {
+            video.pause();
+            video.srcObject = null;
+        }
+
+        captureInProgress = false;
+        setLoading(false);
+        setCameraStatus(false, "Camera Stopped");
+
+        document.dispatchEvent(new CustomEvent(
+            "gatekeeper:vehicle-camera-stopped"
+        ));
+    }
+
+    function setDecision(decision, message) {
+        const panel = $("vehicle-access-panel");
+        const icon = $("vehicle-access-icon");
+        const title = $("vehicle-access-title");
+        const description = $("vehicle-access-description");
+
+        panel.className = "decision-panel";
+
+        if (decision === "granted") {
+            panel.classList.add("granted");
+            icon.innerHTML = '<i class="fas fa-check-circle"></i>';
+            title.textContent = "ACCESS GRANTED";
+            description.textContent = message ||
+                "The backend explicitly authorized this vehicle.";
+        } else if (decision === "denied") {
+            panel.classList.add("denied");
+            icon.innerHTML = '<i class="fas fa-times-circle"></i>';
+            title.textContent = "ACCESS DENIED";
+            description.textContent = message ||
+                "This vehicle is not authorized to enter.";
+        } else {
+            panel.classList.add("pending");
+            icon.innerHTML = '<i class="fas fa-hourglass-half"></i>';
+            title.textContent = "VERIFICATION PENDING";
+            description.textContent = message ||
+                "A trusted verification result is not available.";
+        }
+    }
+
+    function setVehicleClassification(status) {
+        const badge = $("vehicle-verification-result");
+        const normalized = String(status || "unknown").toLowerCase();
+
+        badge.className = "result-badge";
+
+        if (normalized === "registered") {
+            badge.classList.add("badge-registered");
+            badge.textContent = "Registered";
+        } else if (normalized === "unregistered") {
+            badge.classList.add("badge-unregistered");
+            badge.textContent = "Unregistered";
+        } else if (normalized === "blacklisted") {
+            badge.classList.add("badge-blacklisted");
+            badge.textContent = "Blacklisted";
+        } else {
+            badge.classList.add("badge-unknown");
+            badge.textContent = "Unknown";
+        }
+
+        setHidden($("blacklist-warning"), normalized === "blacklisted");
+        setHidden($("unknown-vehicle-warning"),
+            normalized === "unknown" || normalized === "unregistered");
+    }
+
+    /*
+     * Call this with the trusted JSON response from vehicle.js / Flask.
+     *
+     * Suggested response shape:
+     * {
+     *   plate_number: "UP14AB1234",
+     *   confidence: "96%",
+     *   verification_result: "registered",
+     *   owner: "Example Owner",
+     *   vehicle_type: "Car",
+     *   status: "Active",
+     *   access_decision: "granted",
+     *   message: "Vehicle verified successfully"
+     * }
+     *
+     * Adapt the field names to the actual backend response.
+     */
+    function renderVehicleResult(data) {
+        data = data || {};
+
+        $("detected-plate-number").textContent =
+            data.plate_number || "NOT DETECTED";
+
+        $("ocr-confidence").textContent =
+            data.confidence || "—";
+
+        $("vehicle-owner").textContent =
+            data.owner || "—";
+
+        $("vehicle-type").textContent =
+            data.vehicle_type || "—";
+
+        $("vehicle-registration-status").textContent =
+            data.status || "Unknown";
+
+        $("vehicle-verified-at").textContent =
+            new Date().toLocaleString();
+
+        const classification =
+            String(data.verification_result || "unknown").toLowerCase();
+
+        setVehicleClassification(classification);
+
+        /*
+         * A blacklisted vehicle must never be allowed through, regardless
+         * of any conflicting client-provided access_decision.
+         */
+        if (classification === "blacklisted") {
+            setDecision("denied",
+                data.message || "This vehicle is blacklisted.");
+            return;
+        }
+
+        /*
+         * Grant access only when the backend explicitly confirms both
+         * registration and authorization.
+         */
+        if (classification === "registered" &&
+            data.access_decision === "granted") {
+            setDecision("granted", data.message);
+            return;
+        }
+
+        if (data.access_decision === "denied" ||
+            classification === "unregistered") {
+            setDecision("denied", data.message ||
+                "Vehicle registration or access verification failed.");
+            return;
+        }
+
+        setDecision("pending", data.message ||
+            "Vehicle authorization could not be confirmed.");
+    }
+
+    async function captureAndDetect() {
+        if (!cameraStream || !video || captureInProgress) return;
+
+        if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
+            !video.videoWidth || !video.videoHeight) {
+            setDecision("pending", "Camera frame is not ready. Try again.");
+            return;
+        }
+
+        captureInProgress = true;
+        captureButton.disabled = true;
+
+        setLoading(true, "Capturing frame for vehicle detection...");
+
+        setAIStatus("plate", "pending", "Detection requested");
+        setAIStatus("ocr", "pending", "Waiting for OCR");
+        setAIStatus("database", "pending", "Waiting for verification");
+
+        /*
+         * Prepare a frame for future integration. This does not run OCR.
+         * vehicle.js should submit the frame or a server camera reference
+         * to the real backend detection endpoint.
+         */
+        try {
+            const canvas = document.createElement("canvas");
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            const context = canvas.getContext("2d");
+
+            if (!context) {
+                throw new Error("Unable to capture the camera frame.");
+            }
+
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            /*
+             * Integration example — adapt endpoint and response to Member 4:
+             *
+             * const blob = await new Promise(resolve =>
+             *     canvas.toBlob(resolve, "image/jpeg", 0.9)
+             * );
+             *
+             * if (!blob) throw new Error("Frame capture failed.");
+             *
+             * const formData = new FormData();
+             * formData.append("image", blob, "vehicle.jpg");
+             *
+             * const response = await fetch("/guard/api/vehicle-detect", {
+             *     method: "POST",
+             *     body: formData
+             * });
+             *
+             * if (!response.ok) throw new Error("Detection failed.");
+             *
+             * const result = await response.json();
+             * renderVehicleResult(result);
+             *
+             * Until that endpoint exists, no fake detection result or
+             * authorization decision will be displayed.
+             */
+
+            $("detected-plate-number").textContent = "NOT DETECTED";
+            $("ocr-confidence").textContent = "—";
+
+            setDecision("pending",
+                "Frame captured. OpenCV/EasyOCR backend integration is required to detect and verify the vehicle.");
+
+            setAIStatus("plate", "pending", "Backend Required");
+            setAIStatus("ocr", "pending", "Backend Required");
+            setAIStatus("database", "pending", "Not Verified");
+
+            $("vehicle-verified-at").textContent =
+                new Date().toLocaleString();
+
+            document.dispatchEvent(new CustomEvent(
+                "gatekeeper:vehicle-capture",
+                {
+                    detail: {
+                        canvas: canvas,
+                        width: canvas.width,
+                        height: canvas.height
+                    }
+                }
+            ));
+
+        } catch (error) {
+            console.error("Vehicle capture failed:", error);
+
+            setDecision("pending",
+                "Frame capture failed. Check the camera and try again.");
+
+            setAIStatus("plate", "error", "Capture Failed");
+
+        } finally {
+            captureInProgress = false;
+            setLoading(false);
+
+            if (captureButton) {
+                captureButton.disabled = !cameraStream;
+            }
+        }
+    }
+
+    /*
+     * Refresh button updates the page clock and timestamp only.
+     * It does not reload data from the backend.
+     */
+    function refreshDetectionUI() {
+        const status = $("detection-refresh-status");
+
+        if (status) {
+            status.textContent =
+                "UI refreshed at " + new Date().toLocaleTimeString() +
+                ". Server records have not been reloaded.";
+        }
+    }
+
+    function updateClock() {
+        const time = new Date().toLocaleTimeString();
+
+        if ($("camera-time")) $("camera-time").textContent = time;
+        if ($("page-clock")) $("page-clock").textContent = time;
+    }
+
+    startButton.addEventListener("click", startCamera);
+    stopButton.addEventListener("click", stopCamera);
+    captureButton.addEventListener("click", captureAndDetect);
+
+    $("refresh-detections-btn").addEventListener(
+        "click", refreshDetectionUI
+    );
+
+    /*
+     * Future vehicle.js integration hook.
+     * After the trusted API returns a response:
+     *
+     * document.dispatchEvent(new CustomEvent(
+     *     "gatekeeper:vehicle-result",
+     *     { detail: responseData }
+     * ));
+     */
+    document.addEventListener("gatekeeper:vehicle-result", function (event) {
+        renderVehicleResult(event.detail);
+    });
+
+    /*
+     * Stop the camera when leaving the page.
+     */
+    window.addEventListener("pagehide", stopCamera);
+
+    updateClock();
+    window.setInterval(updateClock, 1000);
+
+})();
+</script>
+{% endblock %}

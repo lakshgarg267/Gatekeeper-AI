@@ -1,0 +1,1216 @@
+{% extends "base.html" %}
+
+{% block title %}Digital Gate Passes | GateKeeper AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Digital Gate Passes</h2>
+            <p class="text-muted mb-0">
+                Create, monitor, and manage digital visitor passes and QR verification.
+            </p>
+        </div>
+
+        <button type="button" class="btn btn-primary px-4"
+                data-bs-toggle="modal" data-bs-target="#createPassModal">
+            <i class="fa-solid fa-plus me-2"></i>Create New Pass
+        </button>
+    </div>
+
+    <!-- Statistics -->
+    {% set pass_list = passes|default([], true) %}
+    {% set total_passes = pass_list|length %}
+    {% set active_passes = namespace(count=0) %}
+    {% set expired_passes = namespace(count=0) %}
+    {% set revoked_passes = namespace(count=0) %}
+
+    {% for pass in pass_list %}
+        {% set pass_status = pass.status|default('', true)|lower %}
+
+        {% if pass_status == 'active' %}
+            {% set active_passes.count = active_passes.count + 1 %}
+        {% elif pass_status == 'expired' %}
+            {% set expired_passes.count = expired_passes.count + 1 %}
+        {% elif pass_status == 'revoked' %}
+            {% set revoked_passes.count = revoked_passes.count + 1 %}
+        {% endif %}
+    {% endfor %}
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="stat-icon icon-blue">
+                        <i class="fa-solid fa-ticket"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted mb-1">Total Passes</p>
+                        <h3 class="fw-bold mb-0">{{ total_passes }}</h3>
+                        <small class="text-muted">All registered passes</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="stat-icon icon-green">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted mb-1">Active Passes</p>
+                        <h3 class="fw-bold mb-0">{{ active_passes.count }}</h3>
+                        <small class="text-success">Currently authorized status</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="stat-icon icon-orange">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted mb-1">Expired Passes</p>
+                        <h3 class="fw-bold mb-0">{{ expired_passes.count }}</h3>
+                        <small class="text-muted">No longer valid</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat-card h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="stat-icon icon-red">
+                        <i class="fa-solid fa-ban"></i>
+                    </div>
+                    <div>
+                        <p class="text-muted mb-1">Revoked Passes</p>
+                        <h3 class="fw-bold mb-0">{{ revoked_passes.count }}</h3>
+                        <small class="text-danger">Access withdrawn</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Pass Management -->
+    <div class="card main-card mb-4">
+
+        <div class="card-header bg-white border-0 p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h5 class="fw-bold mb-1">Pass Directory</h5>
+                    <p class="text-muted small mb-0">
+                        Review pass validity, visitor information, and QR codes.
+                    </p>
+                </div>
+
+                <span class="badge bg-light text-dark border px-3 py-2">
+                    {{ total_passes }} Passes
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body px-4">
+
+            <!-- Search and Filter -->
+            <form method="GET" action="{{ url_for('admin.passes') }}"
+                  class="row g-3 mb-4" id="passFilterForm">
+
+                <div class="col-12 col-md-7">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="search"
+                               class="form-control"
+                               id="passSearch"
+                               name="search"
+                               placeholder="Search by pass number..."
+                               value="{{ request.args.get('search', '') }}"
+                               aria-label="Search pass number">
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-5">
+                    <select class="form-select" id="statusFilter" name="status"
+                            aria-label="Filter passes by status">
+                        <option value="">All Statuses</option>
+                        <option value="active"
+                            {% if request.args.get('status', '') == 'active' %}selected{% endif %}>
+                            Active
+                        </option>
+                        <option value="expired"
+                            {% if request.args.get('status', '') == 'expired' %}selected{% endif %}>
+                            Expired
+                        </option>
+                        <option value="revoked"
+                            {% if request.args.get('status', '') == 'revoked' %}selected{% endif %}>
+                            Revoked
+                        </option>
+                        <option value="used"
+                            {% if request.args.get('status', '') == 'used' %}selected{% endif %}>
+                            Used
+                        </option>
+                    </select>
+                </div>
+
+            </form>
+
+            <!-- Pass Table -->
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Pass Number</th>
+                            <th>Visitor</th>
+                            <th>Vehicle</th>
+                            <th>Valid From</th>
+                            <th>Valid Until</th>
+                            <th>Status</th>
+                            <th>QR Code</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="passTableBody">
+
+                        {% for pass in pass_list %}
+                        {% set current_status = pass.status|default('active', true)|lower %}
+
+                        <tr class="pass-row"
+                            data-pass-number="{{ pass.pass_number|default('', true)|upper }}"
+                            data-status="{{ current_status }}">
+
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="pass-icon">
+                                        <i class="fa-solid fa-ticket"></i>
+                                    </div>
+                                    <span class="fw-bold text-nowrap">
+                                        {{ pass.pass_number|default('N/A', true)|upper }}
+                                    </span>
+                                </div>
+                            </td>
+
+                            <td>
+                                {% set visitor = pass.visitor|default(none, true) %}
+                                {% if visitor %}
+                                    {{ visitor.name|default(visitor.full_name|default('Visitor', true), true) }}
+                                {% else %}
+                                    <span class="text-muted">Visitor #{{ pass.visitor_id|default('N/A', true) }}</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% set vehicle = pass.vehicle|default(none, true) %}
+                                {% if vehicle %}
+                                    <span class="text-nowrap">
+                                        {{ vehicle.vehicle_number|default('N/A', true)|upper }}
+                                    </span>
+                                {% elif pass.vehicle_id|default(none, true) %}
+                                    <span class="text-muted">Vehicle #{{ pass.vehicle_id }}</span>
+                                {% else %}
+                                    <span class="text-muted">No vehicle</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-nowrap">
+                                {% if pass.valid_from|default(none, true) %}
+                                    {{ pass.valid_from.strftime('%d %b %Y, %I:%M %p') }}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-nowrap">
+                                {% if pass.valid_until|default(none, true) %}
+                                    {{ pass.valid_until.strftime('%d %b %Y, %I:%M %p') }}
+                                {% else %}
+                                    <span class="text-muted">N/A</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if current_status == 'active' %}
+                                    <span class="badge pass-status status-active">
+                                        <i class="fa-solid fa-circle-check me-1"></i>Active
+                                    </span>
+                                {% elif current_status == 'expired' %}
+                                    <span class="badge pass-status status-expired">
+                                        <i class="fa-solid fa-clock me-1"></i>Expired
+                                    </span>
+                                {% elif current_status == 'revoked' %}
+                                    <span class="badge pass-status status-revoked">
+                                        <i class="fa-solid fa-ban me-1"></i>Revoked
+                                    </span>
+                                {% elif current_status == 'used' %}
+                                    <span class="badge pass-status status-used">
+                                        <i class="fa-solid fa-check-double me-1"></i>Used
+                                    </span>
+                                {% else %}
+                                    <span class="badge pass-status status-unknown">
+                                        {{ current_status|title }}
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if pass.qr_code|default('', true) %}
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#qrPreviewModal"
+                                            data-pass-number="{{ pass.pass_number|default('N/A', true)|upper }}"
+                                            data-qr="{{ pass.qr_code }}"
+                                            title="Preview QR code">
+                                        <i class="fa-solid fa-qrcode me-1"></i>Preview
+                                    </button>
+                                {% else %}
+                                    <span class="text-muted small">
+                                        <i class="fa-solid fa-qrcode me-1"></i>Unavailable
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <div class="d-flex justify-content-end gap-1">
+
+                                    <!-- View Pass -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-info"
+                                            title="View pass"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#viewPassModal"
+                                            data-pass-number="{{ pass.pass_number|default('N/A', true)|upper }}"
+                                            data-visitor="{{ visitor.name|default(visitor.full_name|default('Visitor', true), true) if visitor else 'Visitor #' ~ pass.visitor_id|default('N/A', true) }}"
+                                            data-vehicle="{{ vehicle.vehicle_number|default('N/A', true)|upper if vehicle else ('Vehicle #' ~ pass.vehicle_id if pass.vehicle_id|default(none, true) else 'No vehicle') }}"
+                                            data-from="{{ pass.valid_from.strftime('%d %b %Y, %I:%M %p') if pass.valid_from|default(none, true) else 'N/A' }}"
+                                            data-until="{{ pass.valid_until.strftime('%d %b %Y, %I:%M %p') if pass.valid_until|default(none, true) else 'N/A' }}"
+                                            data-status="{{ current_status|title }}"
+                                            data-created="{{ pass.created_at.strftime('%d %b %Y, %I:%M %p') if pass.created_at|default(none, true) else 'N/A' }}"
+                                            data-qr="{{ pass.qr_code|default('', true) }}">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+
+                                    <!-- Download QR -->
+                                    {% if pass.qr_code|default('', true) %}
+                                        <a href="{{ pass.qr_code }}"
+                                           class="btn btn-sm btn-outline-primary"
+                                           download="pass-{{ pass.pass_number|default('qr', true)|replace(' ', '-') }}.png"
+                                           title="Download QR code">
+                                            <i class="fa-solid fa-download"></i>
+                                        </a>
+                                    {% else %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary"
+                                                disabled
+                                                title="QR code unavailable">
+                                            <i class="fa-solid fa-download"></i>
+                                        </button>
+                                    {% endif %}
+
+                                    <!-- Revoke Pass -->
+                                    {% if current_status == 'active' %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger"
+                                                title="Revoke pass"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#revokePassModal"
+                                                data-id="{{ pass.id|default('', true) }}"
+                                                data-pass-number="{{ pass.pass_number|default('N/A', true)|upper }}">
+                                            <i class="fa-solid fa-ban"></i>
+                                        </button>
+                                    {% else %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary"
+                                                disabled
+                                                title="Only active passes can be revoked">
+                                            <i class="fa-solid fa-ban"></i>
+                                        </button>
+                                    {% endif %}
+
+                                </div>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr id="emptyPassesRow">
+                            <td colspan="8" class="text-center py-5">
+                                <div class="empty-icon mb-3">
+                                    <i class="fa-solid fa-ticket"></i>
+                                </div>
+                                <h6 class="fw-bold">No Digital Passes Found</h6>
+                                <p class="text-muted small">
+                                    Create a new gate pass to get started.
+                                </p>
+                                <button type="button" class="btn btn-primary btn-sm"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#createPassModal">
+                                    <i class="fa-solid fa-plus me-1"></i>Create New Pass
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        <tr id="noPassResults" style="display:none">
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                No passes match your search or selected status.
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- QR Code Preview Section -->
+    <div class="card qr-section">
+        <div class="card-body p-4">
+            <div class="row align-items-center g-4">
+
+                <div class="col-12 col-md-7">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="qr-section-icon">
+                            <i class="fa-solid fa-qrcode"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-2">QR Code Verification</h5>
+                            <p class="text-muted mb-3">
+                                Each digital gate pass can carry a QR code for authorized
+                                gate verification. Select Preview or View on a pass to
+                                inspect its available QR code.
+                            </p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="feature-chip">
+                                    <i class="fa-solid fa-shield-halved me-1"></i>Secure Access
+                                </span>
+                                <span class="feature-chip">
+                                    <i class="fa-solid fa-bolt me-1"></i>Quick Verification
+                                </span>
+                                <span class="feature-chip">
+                                    <i class="fa-solid fa-clock me-1"></i>Validity Tracking
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-5">
+                    <div class="qr-preview-placeholder text-center" id="mainQrPreview">
+                        <div class="qr-placeholder-icon">
+                            <i class="fa-solid fa-qrcode"></i>
+                        </div>
+                        <h6 class="fw-semibold mt-3 mb-1" id="mainQrPassNumber">
+                            No Pass Selected
+                        </h6>
+                        <p class="text-muted small mb-0" id="mainQrDescription">
+                            Select a pass QR preview to display it here.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Create New Pass Modal -->
+<div class="modal fade" id="createPassModal" tabindex="-1"
+     aria-labelledby="createPassModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('admin.passes') }}">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title fw-bold" id="createPassModalLabel">
+                            <i class="fa-solid fa-ticket text-primary me-2"></i>Create New Pass
+                        </h5>
+                        <p class="text-muted small mb-0">
+                            Generate a digital gate-pass record.
+                        </p>
+                    </div>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="mb-3">
+                        <label for="visitorId" class="form-label fw-semibold">
+                            Visitor <span class="text-danger">*</span>
+                        </label>
+
+                        <select class="form-select" id="visitorId"
+                                name="visitor_id" required>
+                            <option value="">Select a visitor</option>
+                            {% for visitor in visitors|default([], true) %}
+                                <option value="{{ visitor.id }}">
+                                    {{ visitor.name|default(visitor.full_name|default('Visitor', true), true) }}
+                                    {% if visitor.email|default('', true) %}
+                                        — {{ visitor.email }}
+                                    {% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+
+                        {% if not visitors|default([], true) %}
+                            <div class="form-text">
+                                No visitors are available. Register visitors before creating a pass.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="vehicleId" class="form-label fw-semibold">
+                            Vehicle <span class="text-muted">(Optional)</span>
+                        </label>
+
+                        <select class="form-select" id="vehicleId" name="vehicle_id">
+                            <option value="">No vehicle</option>
+                            {% for vehicle in vehicles|default([], true) %}
+                                <option value="{{ vehicle.id }}">
+                                    {{ vehicle.vehicle_number|default('N/A', true)|upper }}
+                                    — {{ vehicle.owner_name|default('Unknown Owner', true) }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label for="validFrom" class="form-label fw-semibold">
+                                Valid From <span class="text-danger">*</span>
+                            </label>
+                            <input type="datetime-local"
+                                   class="form-control"
+                                   id="validFrom"
+                                   name="valid_from"
+                                   required>
+                        </div>
+
+                        <div class="col-12 col-sm-6">
+                            <label for="validUntil" class="form-label fw-semibold">
+                                Valid Until <span class="text-danger">*</span>
+                            </label>
+                            <input type="datetime-local"
+                                   class="form-control"
+                                   id="validUntil"
+                                   name="valid_until"
+                                   required>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info mt-3 mb-0 small">
+                        <i class="fa-solid fa-circle-info me-1"></i>
+                        QR code generation and pass-number assignment are handled by the backend.
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-plus me-1"></i>Create Pass
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- View Pass Modal -->
+<div class="modal fade" id="viewPassModal" tabindex="-1"
+     aria-labelledby="viewPassModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="viewPassModalLabel">
+                    <i class="fa-solid fa-ticket text-primary me-2"></i>Pass Details
+                </h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="pass-detail-header text-center mb-4">
+                    <div class="pass-detail-icon">
+                        <i class="fa-solid fa-ticket"></i>
+                    </div>
+                    <h4 class="fw-bold mt-3 mb-1" id="viewPassNumber">N/A</h4>
+                    <span class="badge status-unknown" id="viewPassStatus">Unknown</span>
+                </div>
+
+                <div class="pass-detail-row">
+                    <span class="text-muted">Visitor</span>
+                    <strong id="viewPassVisitor">N/A</strong>
+                </div>
+
+                <div class="pass-detail-row">
+                    <span class="text-muted">Vehicle</span>
+                    <strong id="viewPassVehicle">N/A</strong>
+                </div>
+
+                <div class="pass-detail-row">
+                    <span class="text-muted">Valid From</span>
+                    <strong id="viewPassFrom">N/A</strong>
+                </div>
+
+                <div class="pass-detail-row">
+                    <span class="text-muted">Valid Until</span>
+                    <strong id="viewPassUntil">N/A</strong>
+                </div>
+
+                <div class="pass-detail-row">
+                    <span class="text-muted">Created At</span>
+                    <strong id="viewPassCreated">N/A</strong>
+                </div>
+
+                <div class="text-center mt-4" id="viewQrContainer" style="display:none">
+                    <p class="fw-semibold mb-2">Pass QR Code</p>
+                    <img id="viewPassQr" src="" alt="Pass QR Code"
+                         class="qr-image" referrerpolicy="no-referrer">
+                    <div class="mt-3">
+                        <a href="#" id="viewDownloadQr"
+                           class="btn btn-outline-primary btn-sm" download>
+                            <i class="fa-solid fa-download me-1"></i>Download QR
+                        </a>
+                    </div>
+                </div>
+
+                <div class="text-center mt-4" id="viewNoQr" style="display:none">
+                    <i class="fa-solid fa-qrcode fs-2 text-muted"></i>
+                    <p class="text-muted small mt-2 mb-0">
+                        No QR code is available for this pass.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border"
+                        data-bs-dismiss="modal">Close</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- QR Preview Modal -->
+<div class="modal fade" id="qrPreviewModal" tabindex="-1"
+     aria-labelledby="qrPreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="qrPreviewModalLabel">
+                    QR Code Preview
+                </h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body text-center p-4">
+                <h6 class="fw-bold mb-3" id="previewPassNumber">Pass Number</h6>
+
+                <div class="qr-image-container">
+                    <img src="" id="previewQrImage"
+                         class="qr-image" alt="Digital gate pass QR code">
+                    <div id="previewQrUnavailable" class="py-4" style="display:none">
+                        <i class="fa-solid fa-qrcode fs-1 text-muted"></i>
+                        <p class="text-muted small mt-2 mb-0">QR image unavailable.</p>
+                    </div>
+                </div>
+
+                <a href="#" id="previewDownloadLink"
+                   class="btn btn-primary w-100 mt-3" download>
+                    <i class="fa-solid fa-download me-2"></i>Download QR Code
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Revoke Pass Confirmation Modal -->
+<div class="modal fade" id="revokePassModal" tabindex="-1"
+     aria-labelledby="revokePassModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+
+            <form method="POST" action="{{ url_for('admin.passes') }}">
+                <div class="modal-body text-center p-4">
+
+                    <div class="revoke-icon mb-3">
+                        <i class="fa-solid fa-ban"></i>
+                    </div>
+
+                    <h5 class="fw-bold" id="revokePassModalLabel">Revoke Gate Pass?</h5>
+
+                    <p class="text-muted small">
+                        You are about to revoke pass
+                        <strong id="revokePassNumber">N/A</strong>.
+                        This action should be confirmed only when access must be withdrawn.
+                    </p>
+
+                    <input type="hidden" name="pass_id" id="revokePassId">
+                    <input type="hidden" name="status" value="revoked">
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="button" class="btn btn-light border flex-fill"
+                                data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger flex-fill">
+                            Revoke Pass
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .stat-card,
+    .main-card,
+    .qr-section {
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    .stat-icon {
+        width: 54px;
+        height: 54px;
+        border-radius: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 23px;
+    }
+
+    .icon-blue {
+        background: #e8efff;
+        color: #2563eb;
+    }
+
+    .icon-green {
+        background: #e5f8ee;
+        color: #15803d;
+    }
+
+    .icon-orange {
+        background: #fff1df;
+        color: #c27803;
+    }
+
+    .icon-red {
+        background: #feecec;
+        color: #dc2626;
+    }
+
+    .pass-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: #eef2ff;
+        color: #4f46e5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .pass-status {
+        padding: 7px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .status-active {
+        background: #e5f8ee;
+        color: #15803d;
+    }
+
+    .status-expired {
+        background: #fff1df;
+        color: #b45309;
+    }
+
+    .status-revoked {
+        background: #feecec;
+        color: #dc2626;
+    }
+
+    .status-used {
+        background: #e8efff;
+        color: #1d4ed8;
+    }
+
+    .status-unknown {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .table thead th {
+        padding: 15px 12px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e9edf3;
+        color: #64748b;
+        font-size: 11px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .table tbody td {
+        padding: 14px 12px;
+        border-color: #f1f5f9;
+        font-size: 13px;
+    }
+
+    .table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .form-control,
+    .form-select,
+    .input-group-text {
+        min-height: 43px;
+        border-color: #dce2ea;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #86aaf8;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    .btn {
+        border-radius: 8px;
+    }
+
+    .modal-content {
+        border: none;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .modal-header,
+    .modal-footer {
+        padding: 18px 22px;
+        border-color: #edf0f4;
+    }
+
+    .modal-body {
+        padding: 22px;
+    }
+
+    .qr-section {
+        background: linear-gradient(135deg, #ffffff, #f7f9ff);
+    }
+
+    .qr-section-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background: #e8efff;
+        color: #2563eb;
+        font-size: 23px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .feature-chip {
+        display: inline-block;
+        padding: 7px 10px;
+        background: #eef2ff;
+        color: #334155;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .qr-preview-placeholder {
+        min-height: 190px;
+        border: 1px dashed #cbd5e1;
+        border-radius: 14px;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 22px;
+    }
+
+    .qr-placeholder-icon {
+        width: 65px;
+        height: 65px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f1f5f9;
+        color: #64748b;
+        font-size: 34px;
+    }
+
+    .qr-image {
+        display: block;
+        max-width: 100%;
+        width: 190px;
+        height: 190px;
+        object-fit: contain;
+        margin: 0 auto;
+        border: 1px solid #edf0f4;
+        border-radius: 8px;
+        background: white;
+        padding: 8px;
+    }
+
+    .qr-image-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 120px;
+    }
+
+    .pass-detail-header {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 22px;
+    }
+
+    .pass-detail-icon {
+        margin: 0 auto;
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+        background: #e8efff;
+        color: #2563eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 25px;
+    }
+
+    .pass-detail-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 12px 0;
+        border-bottom: 1px solid #edf0f4;
+        font-size: 13px;
+    }
+
+    .pass-detail-row:last-child {
+        border-bottom: 0;
+    }
+
+    .pass-detail-row strong {
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .revoke-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #feecec;
+        color: #dc2626;
+        font-size: 27px;
+    }
+
+    .empty-icon {
+        color: #94a3b8;
+        font-size: 42px;
+    }
+
+    @media (max-width: 767px) {
+        .table tbody td {
+            white-space: nowrap;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // Search and filter the currently rendered passes.
+    const searchInput = document.getElementById('passSearch');
+    const statusFilter = document.getElementById('statusFilter');
+    const filterForm = document.getElementById('passFilterForm');
+    const tableBody = document.getElementById('passTableBody');
+    const noResults = document.getElementById('noPassResults');
+
+    function filterPasses() {
+        const search = searchInput.value.trim().toUpperCase();
+        const selectedStatus = statusFilter.value.toLowerCase();
+        const rows = tableBody.querySelectorAll('.pass-row');
+        let visibleCount = 0;
+
+        rows.forEach(function (row) {
+            const passNumber = row.dataset.passNumber || '';
+            const status = (row.dataset.status || '').toLowerCase();
+
+            const matchesSearch = passNumber.includes(search);
+            const matchesStatus = !selectedStatus || status === selectedStatus;
+            const visible = matchesSearch && matchesStatus;
+
+            row.style.display = visible ? '' : 'none';
+
+            if (visible) {
+                visibleCount++;
+            }
+        });
+
+        noResults.style.display =
+            rows.length > 0 && visibleCount === 0 ? '' : 'none';
+    }
+
+    searchInput.addEventListener('input', filterPasses);
+
+    statusFilter.addEventListener('change', function () {
+        filterPasses();
+
+        if (filterForm) {
+            filterForm.requestSubmit();
+        }
+    });
+
+    // Display a QR image from an existing backend-provided QR value.
+    // No QR generation takes place in this template.
+    function setQrImage(imageElement, unavailableElement, downloadLink, qrValue, passNumber) {
+        imageElement.onerror = function () {
+            imageElement.style.display = 'none';
+
+            if (unavailableElement) {
+                unavailableElement.style.display = 'block';
+            }
+
+            if (downloadLink) {
+                downloadLink.style.display = 'none';
+            }
+        };
+
+        imageElement.onload = function () {
+            imageElement.style.display = 'block';
+
+            if (unavailableElement) {
+                unavailableElement.style.display = 'none';
+            }
+
+            if (downloadLink) {
+                downloadLink.style.display = 'inline-block';
+            }
+        };
+
+        imageElement.style.display = 'none';
+
+        if (unavailableElement) {
+            unavailableElement.style.display = 'block';
+        }
+
+        if (downloadLink) {
+            downloadLink.style.display = 'none';
+        }
+
+        if (!qrValue) {
+            imageElement.removeAttribute('src');
+            return;
+        }
+
+        // qr_code is expected to be an image URL or a data URI.
+        // Plain QR payload text is not rendered as a QR image.
+        const isImageUrl = /^https?:\/\//i.test(qrValue);
+        const isImageDataUri = /^data:image\/(?:png|jpeg|jpg|gif|webp);base64,/i.test(qrValue);
+
+        if (!isImageUrl && !isImageDataUri) {
+            imageElement.removeAttribute('src');
+            return;
+        }
+
+        imageElement.alt = 'QR code for pass ' + (passNumber || '');
+        imageElement.src = qrValue;
+
+        if (downloadLink) {
+            downloadLink.href = qrValue;
+            downloadLink.download = 'pass-' + (passNumber || 'qr') + '.png';
+        }
+    }
+
+    // QR Preview Modal.
+    document.getElementById('qrPreviewModal')
+        .addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            const passNumber = button.dataset.passNumber || 'N/A';
+            const qrValue = button.dataset.qr || '';
+
+            document.getElementById('previewPassNumber').textContent = passNumber;
+
+            setQrImage(
+                document.getElementById('previewQrImage'),
+                document.getElementById('previewQrUnavailable'),
+                document.getElementById('previewDownloadLink'),
+                qrValue,
+                passNumber
+            );
+
+            document.getElementById('mainQrPassNumber').textContent =
+                passNumber;
+
+            document.getElementById('mainQrDescription').textContent =
+                qrValue
+                    ? 'QR code selected. Preview it in the dialog.'
+                    : 'No QR image is available for this pass.';
+        });
+
+    // View Pass Modal.
+    document.getElementById('viewPassModal')
+        .addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            const passNumber = button.dataset.passNumber || 'N/A';
+            const qrValue = button.dataset.qr || '';
+            const status = button.dataset.status || 'Unknown';
+
+            document.getElementById('viewPassNumber').textContent = passNumber;
+            document.getElementById('viewPassVisitor').textContent =
+                button.dataset.visitor || 'N/A';
+            document.getElementById('viewPassVehicle').textContent =
+                button.dataset.vehicle || 'N/A';
+            document.getElementById('viewPassFrom').textContent =
+                button.dataset.from || 'N/A';
+            document.getElementById('viewPassUntil').textContent =
+                button.dataset.until || 'N/A';
+            document.getElementById('viewPassCreated').textContent =
+                button.dataset.created || 'N/A';
+
+            const statusElement = document.getElementById('viewPassStatus');
+            statusElement.textContent = status;
+
+            const statusClasses = {
+                'Active': 'status-active',
+                'Expired': 'status-expired',
+                'Revoked': 'status-revoked',
+                'Used': 'status-used'
+            };
+
+            statusElement.className =
+                'badge ' + (statusClasses[status] || 'status-unknown');
+
+            const qrContainer = document.getElementById('viewQrContainer');
+            const noQr = document.getElementById('viewNoQr');
+
+            if (qrValue) {
+                qrContainer.style.display = 'block';
+                noQr.style.display = 'none';
+
+                setQrImage(
+                    document.getElementById('viewPassQr'),
+                    noQr,
+                    document.getElementById('viewDownloadQr'),
+                    qrValue,
+                    passNumber
+                );
+            } else {
+                qrContainer.style.display = 'none';
+                noQr.style.display = 'block';
+            }
+
+            document.getElementById('mainQrPassNumber').textContent = passNumber;
+            document.getElementById('mainQrDescription').textContent =
+                qrValue
+                    ? 'QR code selected from pass details.'
+                    : 'No QR image is available for this pass.';
+        });
+
+    // Revoke Pass Confirmation Modal.
+    document.getElementById('revokePassModal')
+        .addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            document.getElementById('revokePassId').value =
+                button.dataset.id || '';
+
+            document.getElementById('revokePassNumber').textContent =
+                button.dataset.passNumber || 'N/A';
+        });
+
+    // Validate the validity period before submitting the create form.
+    const createPassForm = document.querySelector('#createPassModal form');
+    const validFromInput = document.getElementById('validFrom');
+    const validUntilInput = document.getElementById('validUntil');
+
+    validFromInput.addEventListener('change', function () {
+        validUntilInput.min = this.value;
+
+        if (validUntilInput.value && validUntilInput.value <= this.value) {
+            validUntilInput.setCustomValidity(
+                'Valid Until must be later than Valid From.'
+            );
+        } else {
+            validUntilInput.setCustomValidity('');
+        }
+    });
+
+    validUntilInput.addEventListener('change', function () {
+        if (validFromInput.value && this.value <= validFromInput.value) {
+            this.setCustomValidity(
+                'Valid Until must be later than Valid From.'
+            );
+        } else {
+            this.setCustomValidity('');
+        }
+    });
+
+    createPassForm.addEventListener('submit', function (event) {
+        if (
+            validFromInput.value &&
+            validUntilInput.value &&
+            validUntilInput.value <= validFromInput.value
+        ) {
+            event.preventDefault();
+            validUntilInput.setCustomValidity(
+                'Valid Until must be later than Valid From.'
+            );
+            validUntilInput.reportValidity();
+        } else {
+            validUntilInput.setCustomValidity('');
+        }
+    });
+
+    filterPasses();
+});
+</script>
+{% endblock %}

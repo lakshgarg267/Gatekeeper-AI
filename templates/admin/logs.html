@@ -1,0 +1,1217 @@
+
+{% extends "base.html" %}
+
+{% block title %}Gate Activity Logs | GateKeeper AI{% endblock %}
+
+{% block content %}
+{% set all_logs = logs|default([], true) %}
+{% set today = now.date() if now is defined and now.date is defined else none %}
+{% set ns = namespace(entries=0, exits=0, denied=0, anpr=0) %}
+
+{% for log in all_logs %}
+    {% set log_action = log.action|default('', true)|upper %}
+    {% set log_status = log.status|default('', true)|upper %}
+    {% set log_method = log.verification_method|default('', true)|upper %}
+    {% set log_date = log.entry_time if log_action == 'ENTRY' else log.exit_time %}
+    {% if log_date is none %}
+        {% set log_date = log.created_at|default(none, true) %}
+    {% endif %}
+    {% set is_today = today is none or (log_date and log_date.date is defined and log_date.date() == today) %}
+    {% if is_today and log_action == 'ENTRY' %}
+        {% set ns.entries = ns.entries + 1 %}
+    {% endif %}
+    {% if is_today and log_action == 'EXIT' %}
+        {% set ns.exits = ns.exits + 1 %}
+    {% endif %}
+    {% if is_today and log_status == 'DENIED' %}
+        {% set ns.denied = ns.denied + 1 %}
+    {% endif %}
+    {% if is_today and log_method == 'ANPR' %}
+        {% set ns.anpr = ns.anpr + 1 %}
+    {% endif %}
+{% endfor %}
+
+<div class="container-fluid gate-logs-page py-4">
+
+    <!-- Header -->
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="page-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </span>
+                <span class="eyebrow">GATEKEEPER AI / SECURITY CENTER</span>
+            </div>
+            <h2 class="page-title mb-1">Gate Activity Logs</h2>
+            <p class="text-muted mb-0">
+                Monitor entry and exit activity, verification methods, and security events across gates.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="system-status">
+                <span class="status-pulse"></span>
+                Activity Monitor
+            </span>
+            <button type="button" class="btn btn-export" id="exportLogsBtn">
+                <i class="fas fa-file-export me-2"></i>Export CSV
+            </button>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Today's Entries</span>
+                    <span class="metric-icon metric-entry"><i class="fas fa-sign-in-alt"></i></span>
+                </div>
+                <div class="metric-number">{{ ns.entries }}</div>
+                <div class="metric-footer">
+                    <span class="metric-indicator indicator-entry"></span>
+                    <span>Recorded entry events</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Today's Exits</span>
+                    <span class="metric-icon metric-exit"><i class="fas fa-sign-out-alt"></i></span>
+                </div>
+                <div class="metric-number">{{ ns.exits }}</div>
+                <div class="metric-footer">
+                    <span class="metric-indicator indicator-exit"></span>
+                    <span>Recorded exit events</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">Denied Attempts</span>
+                    <span class="metric-icon metric-denied"><i class="fas fa-ban"></i></span>
+                </div>
+                <div class="metric-number">{{ ns.denied }}</div>
+                <div class="metric-footer">
+                    <span class="metric-indicator indicator-denied"></span>
+                    <span>Security events today</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="metric-card">
+                <div class="metric-top">
+                    <span class="metric-label">ANPR Verifications</span>
+                    <span class="metric-icon metric-anpr"><i class="fas fa-camera"></i></span>
+                </div>
+                <div class="metric-number">{{ ns.anpr }}</div>
+                <div class="metric-footer">
+                    <span class="metric-indicator indicator-anpr"></span>
+                    <span>Number plate recognition today</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card filter-card border-0 shadow-sm mb-4">
+        <div class="card-header filter-header">
+            <div class="d-flex align-items-center gap-2">
+                <span class="filter-header-icon"><i class="fas fa-sliders-h"></i></span>
+                <div>
+                    <h6 class="fw-bold mb-0">Filter Activity</h6>
+                    <small class="text-muted">Narrow down logs by date, gate, action, or verification method.</small>
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-reset" id="resetFiltersBtn">
+                <i class="fas fa-undo-alt me-1"></i>Reset Filters
+            </button>
+        </div>
+
+        <div class="card-body p-3 p-lg-4">
+            <div class="row g-3">
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label for="startDate" class="form-label filter-label">From Date</label>
+                    <div class="input-icon-wrap">
+                        <i class="far fa-calendar-alt"></i>
+                        <input type="date" id="startDate" class="form-control">
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label for="endDate" class="form-label filter-label">To Date</label>
+                    <div class="input-icon-wrap">
+                        <i class="far fa-calendar-alt"></i>
+                        <input type="date" id="endDate" class="form-control">
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label for="gateFilter" class="form-label filter-label">Gate</label>
+                    <select id="gateFilter" class="form-select">
+                        <option value="">All Gates</option>
+                        {% set gate_ns = namespace(values=[]) %}
+                        {% for log in all_logs %}
+                            {% set gate_name = log.gate|default('', true)|string %}
+                            {% if gate_name and gate_name not in gate_ns.values %}
+                                {% set gate_ns.values = gate_ns.values + [gate_name] %}
+                            {% endif %}
+                        {% endfor %}
+                        {% for gate_name in gate_ns.values|sort %}
+                            <option value="{{ gate_name }}">{{ gate_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label for="actionFilter" class="form-label filter-label">Action</label>
+                    <select id="actionFilter" class="form-select">
+                        <option value="">All Actions</option>
+                        <option value="ENTRY">Entry</option>
+                        <option value="EXIT">Exit</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label for="methodFilter" class="form-label filter-label">Verification Method</label>
+                    <select id="methodFilter" class="form-select">
+                        <option value="">All Methods</option>
+                        <option value="QR">QR Code</option>
+                        <option value="MANUAL">Manual</option>
+                        <option value="ANPR">ANPR</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-6 col-lg-6">
+                    <label for="statusFilter" class="form-label filter-label">Status</label>
+                    <select id="statusFilter" class="form-select">
+                        <option value="">All Statuses</option>
+                        <option value="ALLOWED">Allowed</option>
+                        <option value="DENIED">Denied</option>
+                        <option value="PENDING">Pending</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-lg-3">
+                    <label for="logSearch" class="form-label filter-label">Search Vehicle / Person</label>
+                    <div class="search-input-wrap">
+                        <i class="fas fa-search"></i>
+                        <input type="search" id="logSearch" class="form-control"
+                               placeholder="Search name or vehicle...">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logs Table -->
+    <div class="card logs-card border-0 shadow-sm">
+        <div class="card-header logs-card-header bg-white">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h5 class="fw-bold mb-1">
+                        <i class="fas fa-list-alt me-2 text-primary"></i>Activity Records
+                    </h5>
+                    <p class="small text-muted mb-0">A chronological view of recorded gate events.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="legend-chip"><span class="legend-dot dot-allowed"></span>Allowed</span>
+                    <span class="legend-chip"><span class="legend-dot dot-denied"></span>Denied</span>
+                    <span class="legend-chip"><span class="legend-dot dot-pending"></span>Pending</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table logs-table align-middle mb-0" id="logsTable">
+                <thead>
+                    <tr>
+                        <th>Date / Time</th>
+                        <th>Visitor</th>
+                        <th>Vehicle</th>
+                        <th>Gate</th>
+                        <th>Action</th>
+                        <th>Verification</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="logsTableBody">
+                    {% for log in logs|default([], true) %}
+                    {% set action = log.action|default('', true)|upper %}
+                    {% set status = log.status|default('PENDING', true)|upper %}
+                    {% set method = log.verification_method|default('MANUAL', true)|upper %}
+                    {% set event_time = log.entry_time if action == 'ENTRY' else log.exit_time %}
+                    {% if event_time is none %}
+                        {% set event_time = log.created_at|default(none, true) %}
+                    {% endif %}
+
+                    {% set visitor_name = log.visitor.full_name|default(log.visitor.name|default('Unknown visitor', true), true) if log.visitor is defined and log.visitor else 'Unknown visitor' %}
+                    {% set vehicle_value = log.vehicle_number|default('', true) %}
+                    {% if not vehicle_value and log.vehicle is defined and log.vehicle %}
+                        {% set vehicle_value = log.vehicle.vehicle_number|default(log.vehicle.registration_number|default('Not specified', true), true) %}
+                    {% endif %}
+                    {% if not vehicle_value %}
+                        {% set vehicle_value = 'Not specified' %}
+                    {% endif %}
+
+                    <tr class="log-row"
+                        data-date="{% if event_time and event_time.strftime is defined %}{{ event_time.strftime('%Y-%m-%d') }}{% else %}{{ event_time|default('', true) }}{% endif %}"
+                        data-gate="{{ log.gate|default('', true) }}"
+                        data-action="{{ action }}"
+                        data-method="{{ method }}"
+                        data-status="{{ status }}"
+                        data-search="{{ (visitor_name ~ ' ' ~ vehicle_value ~ ' ' ~ log.gate|default('', true))|lower }}">
+
+                        <td>
+                            <div class="event-date">
+                                {% if event_time and event_time.strftime is defined %}
+                                    {{ event_time.strftime('%d %b %Y') }}
+                                {% elif event_time %}
+                                    {{ event_time }}
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </div>
+                            <div class="event-time">
+                                <i class="far fa-clock me-1"></i>
+                                {% if event_time and event_time.strftime is defined %}
+                                    {{ event_time.strftime('%I:%M:%S %p') }}
+                                {% else %}
+                                    Time unavailable
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td>
+                            <div class="visitor-cell">
+                                <span class="visitor-avatar"><i class="fas fa-user"></i></span>
+                                <span class="visitor-name">{{ visitor_name }}</span>
+                            </div>
+                        </td>
+
+                        <td>
+                            {% if vehicle_value != 'Not specified' %}
+                            <div class="vehicle-number">
+                                <i class="fas fa-car me-2 text-muted"></i>{{ vehicle_value }}
+                            </div>
+                            {% else %}
+                            <span class="text-muted">Not specified</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="gate-label">
+                                <i class="fas fa-door-open me-1"></i>
+                                {{ log.gate|default('Unassigned', true) }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if action == 'ENTRY' %}
+                            <span class="action-badge action-entry">
+                                <i class="fas fa-sign-in-alt me-1"></i>ENTRY
+                            </span>
+                            {% elif action == 'EXIT' %}
+                            <span class="action-badge action-exit">
+                                <i class="fas fa-sign-out-alt me-1"></i>EXIT
+                            </span>
+                            {% else %}
+                            <span class="action-badge action-unknown">{{ action or 'UNKNOWN' }}</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if method == 'QR' %}
+                            <span class="method-badge method-qr"><i class="fas fa-qrcode me-1"></i>QR</span>
+                            {% elif method == 'ANPR' %}
+                            <span class="method-badge method-anpr"><i class="fas fa-camera me-1"></i>ANPR</span>
+                            {% else %}
+                            <span class="method-badge method-manual"><i class="fas fa-keyboard me-1"></i>{{ method or 'MANUAL' }}</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if status == 'ALLOWED' %}
+                            <span class="status-badge status-allowed">
+                                <span class="status-dot"></span>ALLOWED
+                            </span>
+                            {% elif status == 'DENIED' %}
+                            <span class="status-badge status-denied">
+                                <span class="status-dot"></span>DENIED
+                            </span>
+                            {% elif status == 'PENDING' %}
+                            <span class="status-badge status-pending">
+                                <span class="status-dot"></span>PENDING
+                            </span>
+                            {% else %}
+                            <span class="status-badge status-unknown">{{ status or 'UNKNOWN' }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr id="emptyLogsRow">
+                        <td colspan="7" class="text-center py-5">
+                            <div class="empty-logs-icon mb-3">
+                                <i class="fas fa-clipboard-list"></i>
+                            </div>
+                            <h6 class="fw-bold">No gate activity recorded</h6>
+                            <p class="text-muted small mb-0">
+                                Gate events will appear here when records are provided to this page.
+                            </p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    <tr id="noLogsResults" class="d-none">
+                        <td colspan="7" class="text-center py-5">
+                            <div class="empty-logs-icon mb-3">
+                                <i class="fas fa-search"></i>
+                            </div>
+                            <h6 class="fw-bold">No matching activity</h6>
+                            <p class="text-muted small mb-0">
+                                Change your filters or search terms to view other records.
+                            </p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination UI -->
+        <div class="card-footer logs-footer bg-white">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="small text-muted">Rows per page</span>
+                    <select id="pageSize" class="form-select form-select-sm page-size-select"
+                            aria-label="Rows per page">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    <span class="small text-muted" id="paginationInfo">Showing 0–0 of 0 records</span>
+                </div>
+
+                <nav aria-label="Gate log pagination">
+                    <ul class="pagination pagination-sm mb-0" id="paginationControls">
+                        <li class="page-item disabled">
+                            <button type="button" class="page-link" disabled>
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                        </li>
+                        <li class="page-item active"><button type="button" class="page-link">1</button></li>
+                        <li class="page-item disabled">
+                            <button type="button" class="page-link" disabled>
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <div class="logs-security-note mt-3">
+        <i class="fas fa-lock me-2"></i>
+        Gate activity records may contain sensitive security information. Export and share logs only with authorized personnel.
+    </div>
+</div>
+
+<style>
+    .gate-logs-page {
+        min-height: 100%;
+        background: #f6f8fc;
+        color: #202b3c;
+    }
+
+    .page-icon {
+        width: 42px;
+        height: 42px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #3864c8;
+        background: #eaf0ff;
+        border-radius: 12px;
+        font-size: 19px;
+    }
+
+    .eyebrow {
+        color: #63718a;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.25px;
+    }
+
+    .page-title {
+        font-size: clamp(23px, 3vw, 30px);
+        font-weight: 800;
+        letter-spacing: -.8px;
+    }
+
+    .system-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 12px;
+        border: 1px solid #dce8e0;
+        border-radius: 8px;
+        background: #f0faf4;
+        color: #27764b;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .status-pulse {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #2caa67;
+        box-shadow: 0 0 0 3px rgba(44, 170, 103, .12);
+    }
+
+    .btn-export {
+        padding: 10px 16px;
+        color: #fff;
+        background: #24354e;
+        border: 1px solid #24354e;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .btn-export:hover {
+        color: #fff;
+        background: #17263b;
+        border-color: #17263b;
+    }
+
+    .metric-card {
+        height: 100%;
+        padding: 20px;
+        background: #fff;
+        border: 1px solid #e9edf4;
+        border-radius: 13px;
+        box-shadow: 0 3px 12px rgba(26, 38, 57, .035);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(26, 38, 57, .07);
+    }
+
+    .metric-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .metric-label {
+        margin: 0;
+        color: #78849a;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .metric-icon {
+        width: 43px;
+        height: 43px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 18px;
+    }
+
+    .metric-entry {
+        color: #21865a;
+        background: #e9f8f0;
+    }
+
+    .metric-exit {
+        color: #3864c8;
+        background: #edf2ff;
+    }
+
+    .metric-denied {
+        color: #d53648;
+        background: #fff0f1;
+    }
+
+    .metric-anpr {
+        color: #8856bd;
+        background: #f5efff;
+    }
+
+    .metric-number {
+        margin: 13px 0 10px;
+        color: #202b3c;
+        font-size: 31px;
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -.8px;
+    }
+
+    .metric-footer {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #919bad;
+        font-size: 10px;
+    }
+
+    .metric-indicator {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+    }
+
+    .indicator-entry { background: #28a76a; }
+    .indicator-exit { background: #4c75d0; }
+    .indicator-denied { background: #dc3545; }
+    .indicator-anpr { background: #9260c9; }
+
+    .filter-card,
+    .logs-card {
+        overflow: hidden;
+        border-radius: 13px;
+    }
+
+    .filter-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 17px 20px;
+        background: #fff;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    .filter-header-icon {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #3b64bd;
+        background: #edf2ff;
+        border-radius: 10px;
+    }
+
+    .filter-label {
+        margin-bottom: 7px;
+        color: #59667c;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .gate-logs-page .form-control,
+    .gate-logs-page .form-select {
+        min-height: 41px;
+        color: #354156;
+        border-color: #e0e6ef;
+        border-radius: 8px;
+        font-size: 12px;
+    }
+
+    .gate-logs-page .form-control:focus,
+    .gate-logs-page .form-select:focus {
+        border-color: #8ca9f0;
+        box-shadow: 0 0 0 .2rem rgba(59, 100, 189, .1);
+    }
+
+    .input-icon-wrap,
+    .search-input-wrap {
+        position: relative;
+    }
+
+    .input-icon-wrap > i,
+    .search-input-wrap > i {
+        position: absolute;
+        top: 50%;
+        left: 12px;
+        z-index: 2;
+        color: #929db0;
+        transform: translateY(-50%);
+        font-size: 12px;
+        pointer-events: none;
+    }
+
+    .input-icon-wrap .form-control,
+    .search-input-wrap .form-control {
+        padding-left: 34px;
+    }
+
+    .btn-reset {
+        color: #69768c;
+        border: 1px solid #e1e6ef;
+        background: #fff;
+        border-radius: 7px;
+        white-space: nowrap;
+    }
+
+    .btn-reset:hover {
+        color: #24354e;
+        background: #f4f6fa;
+    }
+
+    .logs-card-header {
+        padding: 20px;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    .legend-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 9px;
+        color: #6f7b8e;
+        background: #f8f9fc;
+        border: 1px solid #edf0f5;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .legend-dot {
+        width: 7px;
+        height: 7px;
+        display: inline-block;
+        border-radius: 50%;
+    }
+
+    .dot-allowed { background: #23975d; }
+    .dot-denied { background: #dc3545; }
+    .dot-pending { background: #d99a1b; }
+
+    .logs-table thead th {
+        padding: 15px 16px;
+        color: #7b879b;
+        background: #f8f9fc;
+        border-bottom: 1px solid #e9edf4;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .6px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .logs-table tbody td {
+        padding: 15px 16px;
+        border-bottom: 1px solid #edf0f5;
+        font-size: 11px;
+        vertical-align: middle;
+    }
+
+    .logs-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .log-row:hover {
+        background: #f8faff;
+    }
+
+    .event-date {
+        color: #354156;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .event-time {
+        margin-top: 5px;
+        color: #909bad;
+        font-size: 10px;
+        white-space: nowrap;
+    }
+
+    .visitor-cell {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 135px;
+    }
+
+    .visitor-avatar {
+        flex: 0 0 32px;
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #526da8;
+        background: #edf2ff;
+        border-radius: 9px;
+    }
+
+    .visitor-name {
+        color: #344157;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .vehicle-number {
+        color: #354156;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .gate-label {
+        display: inline-block;
+        padding: 6px 8px;
+        color: #566780;
+        background: #f1f4f8;
+        border: 1px solid #e5eaf1;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .action-badge,
+    .method-badge,
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: .15px;
+        white-space: nowrap;
+    }
+
+    .action-entry {
+        color: #208253;
+        background: #e9f8f0;
+    }
+
+    .action-exit {
+        color: #3b64bd;
+        background: #edf2ff;
+    }
+
+    .action-unknown {
+        color: #68758a;
+        background: #eff2f6;
+    }
+
+    .method-qr {
+        color: #5265bc;
+        background: #f0f1ff;
+    }
+
+    .method-anpr {
+        color: #8753b9;
+        background: #f5edff;
+    }
+
+    .method-manual {
+        color: #5e6c7f;
+        background: #eef2f6;
+    }
+
+    .status-dot {
+        width: 6px;
+        height: 6px;
+        display: inline-block;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .status-allowed {
+        color: #218451;
+        background: #e8f7ef;
+        border: 1px solid #d2efde;
+    }
+
+    .status-denied {
+        color: #ca2f41;
+        background: #fff0f1;
+        border: 1px solid #fbd7dc;
+    }
+
+    .status-pending {
+        color: #946609;
+        background: #fff6df;
+        border: 1px solid #f5e7bc;
+    }
+
+    .status-unknown {
+        color: #69758a;
+        background: #f0f2f6;
+    }
+
+    .empty-logs-icon {
+        width: 58px;
+        height: 58px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #8190a7;
+        background: #eff3f9;
+        border-radius: 50%;
+        font-size: 23px;
+    }
+
+    .logs-footer {
+        padding: 15px 20px;
+        border-top: 1px solid #edf0f5;
+    }
+
+    .page-size-select {
+        width: 70px;
+        min-height: 31px !important;
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+
+    .pagination {
+        gap: 4px;
+    }
+
+    .pagination .page-link {
+        min-width: 32px;
+        min-height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #52627a;
+        background: #fff;
+        border: 1px solid #e1e6ef;
+        border-radius: 7px !important;
+        font-size: 11px;
+        cursor: pointer;
+    }
+
+    .pagination .page-item.active .page-link {
+        color: #fff;
+        background: #315fc2;
+        border-color: #315fc2;
+    }
+
+    .pagination .page-item.disabled .page-link {
+        color: #b0b8c6;
+        background: #f8f9fc;
+        cursor: not-allowed;
+    }
+
+    .logs-security-note {
+        display: flex;
+        align-items: flex-start;
+        color: #7b879a;
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    .logs-security-note i {
+        margin-top: 2px;
+        color: #65748a;
+    }
+
+    @media (max-width: 767.98px) {
+        .filter-header {
+            align-items: flex-start;
+        }
+
+        .logs-card-header {
+            padding: 16px;
+        }
+
+        .logs-footer {
+            padding: 14px;
+        }
+
+        .logs-table thead th,
+        .logs-table tbody td {
+            padding: 12px;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .gate-logs-page {
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+        }
+
+        .filter-header {
+            flex-direction: column;
+        }
+
+        .metric-card {
+            padding: 16px;
+        }
+
+        .metric-number {
+            font-size: 27px;
+        }
+
+        .system-status {
+            display: none;
+        }
+
+        .logs-footer > div {
+            align-items: flex-start !important;
+        }
+
+        .pagination {
+            flex-wrap: wrap;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tableBody = document.getElementById('logsTableBody');
+    const allRows = tableBody
+        ? Array.from(tableBody.querySelectorAll('.log-row'))
+        : [];
+
+    const startDate = document.getElementById('startDate');
+    const endDate = document.getElementById('endDate');
+    const gateFilter = document.getElementById('gateFilter');
+    const actionFilter = document.getElementById('actionFilter');
+    const methodFilter = document.getElementById('methodFilter');
+    const statusFilter = document.getElementById('statusFilter');
+    const logSearch = document.getElementById('logSearch');
+    const pageSizeSelect = document.getElementById('pageSize');
+    const paginationControls = document.getElementById('paginationControls');
+    const paginationInfo = document.getElementById('paginationInfo');
+    const noResultsRow = document.getElementById('noLogsResults');
+
+    let currentPage = 1;
+    let filteredRows = allRows.slice();
+
+    function getPageSize() {
+        return Math.max(1, parseInt(pageSizeSelect.value, 10) || 10);
+    }
+
+    function applyFilters() {
+        const from = startDate.value;
+        const to = endDate.value;
+        const gate = gateFilter.value.toLowerCase();
+        const action = actionFilter.value.toUpperCase();
+        const method = methodFilter.value.toUpperCase();
+        const status = statusFilter.value.toUpperCase();
+        const query = logSearch.value.trim().toLowerCase();
+
+        filteredRows = allRows.filter(function (row) {
+            const rowDate = (row.dataset.date || '').substring(0, 10);
+            const rowGate = (row.dataset.gate || '').toLowerCase();
+            const rowAction = (row.dataset.action || '').toUpperCase();
+            const rowMethod = (row.dataset.method || '').toUpperCase();
+            const rowStatus = (row.dataset.status || '').toUpperCase();
+            const rowSearch = (row.dataset.search || '').toLowerCase();
+
+            const dateValid = (!from || (rowDate && rowDate >= from)) &&
+                              (!to || (rowDate && rowDate <= to));
+            const gateValid = !gate || rowGate === gate;
+            const actionValid = !action || rowAction === action;
+            const methodValid = !method || rowMethod === method;
+            const statusValid = !status || rowStatus === status;
+            const searchValid = !query || rowSearch.includes(query);
+
+            return dateValid && gateValid && actionValid &&
+                   methodValid && statusValid && searchValid;
+        });
+
+        currentPage = 1;
+        renderPage();
+    }
+
+    function renderPage() {
+        const pageSize = getPageSize();
+        const total = filteredRows.length;
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const startIndex = (currentPage - 1) * pageSize;
+        const endIndex = Math.min(startIndex + pageSize, total);
+        const visibleSet = new Set(filteredRows.slice(startIndex, endIndex));
+
+        allRows.forEach(function (row) {
+            row.classList.toggle('d-none', !visibleSet.has(row));
+        });
+
+        if (noResultsRow) {
+            noResultsRow.classList.toggle('d-none', total > 0 || allRows.length === 0);
+        }
+
+        if (paginationInfo) {
+            paginationInfo.textContent = total === 0
+                ? 'Showing 0–0 of 0 records'
+                : 'Showing ' + (startIndex + 1) + '–' + endIndex + ' of ' + total + ' records';
+        }
+
+        renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages) {
+        if (!paginationControls) return;
+
+        paginationControls.replaceChildren();
+
+        function createPageItem(label, page, disabled, active, ariaLabel) {
+            const li = document.createElement('li');
+            li.className = 'page-item' +
+                (disabled ? ' disabled' : '') +
+                (active ? ' active' : '');
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'page-link';
+            button.innerHTML = label;
+            button.disabled = disabled;
+            if (ariaLabel) button.setAttribute('aria-label', ariaLabel);
+
+            button.addEventListener('click', function () {
+                if (disabled) return;
+                currentPage = page;
+                renderPage();
+            });
+
+            li.appendChild(button);
+            paginationControls.appendChild(li);
+        }
+
+        createPageItem(
+            '<i class="fas fa-chevron-left"></i>',
+            currentPage - 1,
+            currentPage <= 1,
+            false,
+            'Previous page'
+        );
+
+        let startPage = Math.max(1, currentPage - 2);
+        let endPage = Math.min(totalPages, currentPage + 2);
+
+        if (endPage - startPage < 4) {
+            if (startPage === 1) {
+                endPage = Math.min(totalPages, 5);
+            } else if (endPage === totalPages) {
+                startPage = Math.max(1, totalPages - 4);
+            }
+        }
+
+        for (let page = startPage; page <= endPage; page++) {
+            createPageItem(String(page), page, false, page === currentPage, 'Page ' + page);
+        }
+
+        createPageItem(
+            '<i class="fas fa-chevron-right"></i>',
+            currentPage + 1,
+            currentPage >= totalPages,
+            false,
+            'Next page'
+        );
+    }
+
+    [startDate, endDate, gateFilter, actionFilter, methodFilter, statusFilter].forEach(function (element) {
+        if (element) element.addEventListener('change', applyFilters);
+    });
+
+    if (logSearch) {
+        logSearch.addEventListener('input', applyFilters);
+    }
+
+    if (pageSizeSelect) {
+        pageSizeSelect.addEventListener('change', function () {
+            currentPage = 1;
+            renderPage();
+        });
+    }
+
+    const resetButton = document.getElementById('resetFiltersBtn');
+
+    if (resetButton) {
+        resetButton.addEventListener('click', function () {
+            startDate.value = '';
+            endDate.value = '';
+            gateFilter.value = '';
+            actionFilter.value = '';
+            methodFilter.value = '';
+            statusFilter.value = '';
+            logSearch.value = '';
+            applyFilters();
+        });
+    }
+
+    function csvEscape(value) {
+        const text = String(value == null ? '' : value);
+        return '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    const exportButton = document.getElementById('exportLogsBtn');
+
+    if (exportButton) {
+        exportButton.addEventListener('click', function () {
+            const headers = [
+                'Date',
+                'Time',
+                'Visitor',
+                'Vehicle',
+                'Gate',
+                'Action',
+                'Verification Method',
+                'Status'
+            ];
+
+            const rowsToExport = filteredRows.map(function (row) {
+                const cells = row.querySelectorAll('td');
+                const date = row.dataset.date || '';
+                const dateTimeText = cells[0] ? cells[0].innerText.trim().split('\n') : [];
+                const visitor = cells[1] ? cells[1].innerText.trim() : '';
+                const vehicle = cells[2] ? cells[2].innerText.trim() : '';
+                const gate = cells[3] ? cells[3].innerText.trim() : '';
+                const action = cells[4] ? cells[4].innerText.trim() : '';
+                const method = cells[5] ? cells[5].innerText.trim() : '';
+                const status = cells[6] ? cells[6].innerText.trim() : '';
+
+                return [
+                    date || (dateTimeText[0] || ''),
+                    dateTimeText[1] || '',
+                    visitor,
+                    vehicle,
+                    gate,
+                    action,
+                    method,
+                    status
+                ];
+            });
+
+            const csvContent = [headers, ...rowsToExport]
+                .map(function (row) {
+                    return row.map(csvEscape).join(',');
+                })
+                .join('\r\n');
+
+            const blob = new Blob(['\uFEFF' + csvContent], {
+                type: 'text/csv;charset=utf-8;'
+            });
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'gate_activity_logs.csv';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        });
+    }
+
+    applyFilters();
+});
+</script>
+{% endblock %}

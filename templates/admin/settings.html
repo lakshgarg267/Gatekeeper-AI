@@ -1,0 +1,643 @@
+
+{% extends "base.html" %}
+
+{% block title %}Admin Settings | GateKeeper AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 gk-settings">
+
+    <!-- Page Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fas fa-gear text-primary me-2"></i>Admin Settings
+            </h2>
+            <p class="text-muted mb-0">Manage your institution, security, cameras, passes and dashboard preferences.</p>
+        </div>
+        <span class="badge bg-light text-dark border py-2 px-3">
+            <i class="fas fa-sliders me-1"></i> System Configuration
+        </span>
+    </div>
+
+    <!-- Settings Notice -->
+    <div class="alert alert-info d-flex align-items-start gap-2 mb-4" role="status">
+        <i class="fas fa-circle-info mt-1"></i>
+        <div>
+            <strong>Configuration preview</strong>
+            <div class="small">These controls provide a settings interface only. Saving does not persist settings to a database or change server-side system behavior.</div>
+        </div>
+    </div>
+
+    <form id="settingsForm">
+
+        <!-- Institution Settings -->
+        <div class="card settings-card mb-4">
+            <div class="card-header">
+                <div class="section-icon icon-blue">
+                    <i class="fas fa-building"></i>
+                </div>
+                <div>
+                    <h5 class="mb-1 fw-bold">Institution Settings</h5>
+                    <p class="text-muted small mb-0">Basic information about your institution and gate.</p>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label for="institutionName" class="form-label fw-semibold">Institution Name</label>
+                        <input type="text" class="form-control" id="institutionName"
+                               name="institution_name" placeholder="Enter institution name"
+                               value="{{ settings.institution_name|default('', true) if settings is defined else '' }}">
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="gateName" class="form-label fw-semibold">Gate / System Name</label>
+                        <input type="text" class="form-control" id="gateName"
+                               name="gate_name" placeholder="e.g. Main Gate"
+                               value="{{ settings.gate_name|default('', true) if settings is defined else '' }}">
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="contactEmail" class="form-label fw-semibold">Contact Email</label>
+                        <input type="email" class="form-control" id="contactEmail"
+                               name="contact_email" placeholder="admin@example.com"
+                               value="{{ settings.contact_email|default('', true) if settings is defined else '' }}">
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="contactPhone" class="form-label fw-semibold">Contact Phone</label>
+                        <input type="tel" class="form-control" id="contactPhone"
+                               name="contact_phone" placeholder="Enter contact number"
+                               value="{{ settings.contact_phone|default('', true) if settings is defined else '' }}">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security Settings -->
+        <div class="card settings-card mb-4">
+            <div class="card-header">
+                <div class="section-icon icon-red">
+                    <i class="fas fa-shield-halved"></i>
+                </div>
+                <div>
+                    <h5 class="mb-1 fw-bold">Security Settings</h5>
+                    <p class="text-muted small mb-0">Configure security-related preferences for the interface.</p>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h6>Automatic Logout</h6>
+                        <p>Enable the auto-logout preference for inactive sessions.</p>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch"
+                               id="autoLogout" name="auto_logout" checked>
+                        <label class="visually-hidden" for="autoLogout">Automatic Logout</label>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h6>QR Code Verification</h6>
+                        <p>Enable QR verification as a preferred pass-checking method.</p>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch"
+                               id="qrVerification" name="qr_verification" checked>
+                        <label class="visually-hidden" for="qrVerification">QR Code Verification</label>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h6>ANPR Verification</h6>
+                        <p>Enable Automatic Number Plate Recognition as a preferred verification method.</p>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch"
+                               id="anprVerification" name="anpr_verification">
+                        <label class="visually-hidden" for="anprVerification">ANPR Verification</label>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h6>Security Alert Notifications</h6>
+                        <p>Show a preference for receiving security-related notifications.</p>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch"
+                               id="securityNotifications" name="security_notifications" checked>
+                        <label class="visually-hidden" for="securityNotifications">Security Alert Notifications</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera Settings -->
+        <div class="card settings-card mb-4">
+            <div class="card-header">
+                <div class="section-icon icon-purple">
+                    <i class="fas fa-video"></i>
+                </div>
+                <div>
+                    <h5 class="mb-1 fw-bold">Camera Settings</h5>
+                    <p class="text-muted small mb-0">Choose the camera source and detection sensitivity.</p>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label for="cameraSource" class="form-label fw-semibold">Camera Source</label>
+                        <select class="form-select" id="cameraSource" name="camera_source">
+                            <option value="webcam">Local Webcam</option>
+                            <option value="ip_camera">IP Camera / RTSP</option>
+                            <option value="video_file">Video File (Testing)</option>
+                        </select>
+                        <div class="form-text">Selecting a source here does not connect to a camera.</div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="cameraStatus" class="form-label fw-semibold">Camera Status</label>
+                        <div class="form-control status-field">
+                            <span class="status-dot"></span>
+                            <span id="cameraStatusText">Not connected / Not verified</span>
+                        </div>
+                        <div class="form-text">Live camera status must be supplied by the application backend.</div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label for="detectionSensitivity" class="form-label fw-semibold mb-0">
+                                Detection Sensitivity
+                            </label>
+                            <span class="badge bg-primary" id="sensitivityValue">60%</span>
+                        </div>
+
+                        <input type="range" class="form-range" min="0" max="100" step="5"
+                               value="60" id="detectionSensitivity" name="detection_sensitivity">
+
+                        <div class="d-flex justify-content-between text-muted small">
+                            <span>Low sensitivity</span>
+                            <span>Balanced</span>
+                            <span>High sensitivity</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pass Settings -->
+        <div class="card settings-card mb-4">
+            <div class="card-header">
+                <div class="section-icon icon-green">
+                    <i class="fas fa-ticket"></i>
+                </div>
+                <div>
+                    <h5 class="mb-1 fw-bold">Pass Settings</h5>
+                    <p class="text-muted small mb-0">Set default pass validity and expiration warning preferences.</p>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label for="defaultValidity" class="form-label fw-semibold">Default Pass Validity</label>
+                        <select class="form-select" id="defaultValidity" name="default_validity">
+                            <option value="1">1 hour</option>
+                            <option value="4">4 hours</option>
+                            <option value="8" selected>8 hours</option>
+                            <option value="12">12 hours</option>
+                            <option value="24">24 hours</option>
+                            <option value="48">48 hours</option>
+                            <option value="168">7 days</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <div class="setting-row h-100">
+                            <div class="setting-info">
+                                <h6>Expired Pass Warning</h6>
+                                <p>Show a warning preference when a pass has expired.</p>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch"
+                                       id="expiredPassWarning" name="expired_pass_warning" checked>
+                                <label class="visually-hidden" for="expiredPassWarning">Expired Pass Warning</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Settings -->
+        <div class="card settings-card mb-4">
+            <div class="card-header">
+                <div class="section-icon icon-orange">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <div>
+                    <h5 class="mb-1 fw-bold">Notification Settings</h5>
+                    <p class="text-muted small mb-0">Choose which notification categories should be enabled in the UI.</p>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h6>Security Alerts</h6>
+                        <p>Suspicious activity, denied access and security incidents.</p>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch"
+                               id="notifySecurity" name="notify_security" checked>
+                        <label class="visually-hidden" for="notifySecurity">Security Alerts</label>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h6>Blacklist Alerts</h6>
+                        <p>Notifications when a blacklisted person or vehicle is detected.</p>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch"
+                               id="notifyBlacklist" name="notify_blacklist" checked>
+                        <label class="visually-hidden" for="notifyBlacklist">Blacklist Alerts</label>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h6>System Alerts</h6>
+                        <p>Application, camera connection and system status notifications.</p>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch"
+                               id="notifySystem" name="notify_system" checked>
+                        <label class="visually-hidden" for="notifySystem">System Alerts</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Appearance Settings -->
+        <div class="card settings-card mb-4">
+            <div class="card-header">
+                <div class="section-icon icon-dark">
+                    <i class="fas fa-palette"></i>
+                </div>
+                <div>
+                    <h5 class="mb-1 fw-bold">Appearance</h5>
+                    <p class="text-muted small mb-0">Adjust dashboard display preferences.</p>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h6>Compact Dashboard</h6>
+                        <p>Use a more compact spacing preference for dashboard content.</p>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch"
+                               id="compactDashboard" name="compact_dashboard">
+                        <label class="visually-hidden" for="compactDashboard">Compact Dashboard</label>
+                    </div>
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <h6>Dark Mode</h6>
+                        <p>Preview a dark appearance for this settings page.</p>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch"
+                               id="darkMode" name="dark_mode">
+                        <label class="visually-hidden" for="darkMode">Dark Mode</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Save Actions -->
+        <div class="settings-actions d-flex flex-wrap justify-content-end gap-2 mb-4">
+            <button type="reset" class="btn btn-outline-secondary px-4">
+                <i class="fas fa-rotate-left me-2"></i>Reset Form
+            </button>
+            <button type="submit" class="btn btn-primary px-4">
+                <i class="fas fa-floppy-disk me-2"></i>Save Settings
+            </button>
+        </div>
+
+        <div class="alert alert-success d-none" id="settingsMessage" role="status">
+            <i class="fas fa-circle-check me-2"></i>
+            Settings updated in this page preview only. They have not been saved to the server.
+        </div>
+
+    </form>
+</div>
+
+<style>
+.gk-settings {
+    color: #263247;
+}
+
+.gk-settings .settings-card {
+    border: 1px solid #e5eaf1;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(26, 39, 58, .04);
+    overflow: hidden;
+}
+
+.gk-settings .card-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 22px;
+    background: #fff;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.gk-settings .card-body {
+    padding: 22px;
+}
+
+.gk-settings .section-icon {
+    display: flex;
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 20px;
+}
+
+.gk-settings .icon-blue {
+    color: #2563eb;
+    background: #eaf1ff;
+}
+
+.gk-settings .icon-red {
+    color: #dc2626;
+    background: #ffebeb;
+}
+
+.gk-settings .icon-purple {
+    color: #7c3aed;
+    background: #f1eaff;
+}
+
+.gk-settings .icon-green {
+    color: #15803d;
+    background: #e8f8ed;
+}
+
+.gk-settings .icon-orange {
+    color: #c2410c;
+    background: #fff0e5;
+}
+
+.gk-settings .icon-dark {
+    color: #334155;
+    background: #e9edf3;
+}
+
+.gk-settings .form-label {
+    color: #344054;
+    font-size: .9rem;
+}
+
+.gk-settings .form-control,
+.gk-settings .form-select {
+    min-height: 43px;
+    border-color: #dce3ed;
+    border-radius: 8px;
+}
+
+.gk-settings .form-control:focus,
+.gk-settings .form-select:focus {
+    border-color: #86aefb;
+    box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .12);
+}
+
+.gk-settings .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 17px 0;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.gk-settings .setting-row:first-child {
+    padding-top: 0;
+}
+
+.gk-settings .setting-row:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.gk-settings .setting-info h6 {
+    margin-bottom: 5px;
+    font-weight: 650;
+}
+
+.gk-settings .setting-info p {
+    margin-bottom: 0;
+    color: #778195;
+    font-size: .86rem;
+    line-height: 1.5;
+}
+
+.gk-settings .form-check.form-switch {
+    flex: 0 0 auto;
+    padding-left: 2.8em;
+    margin-bottom: 0;
+}
+
+.gk-settings .form-check-input {
+    width: 2.5em;
+    height: 1.3em;
+    cursor: pointer;
+}
+
+.gk-settings .form-check-input:focus {
+    box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .16);
+}
+
+.gk-settings .status-field {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: .9rem;
+}
+
+.gk-settings .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #94a3b8;
+}
+
+.gk-settings .form-range {
+    cursor: pointer;
+}
+
+.gk-settings .settings-actions {
+    position: sticky;
+    bottom: 0;
+    padding: 16px 0;
+    background: rgba(255, 255, 255, .95);
+    border-top: 1px solid #edf0f5;
+    z-index: 5;
+}
+
+.gk-settings.compact-mode .settings-card .card-body {
+    padding: 14px 18px;
+}
+
+.gk-settings.compact-mode .setting-row {
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+.gk-settings.dark-preview {
+    color: #e2e8f0;
+    background: #111827;
+    padding-left: 16px;
+    padding-right: 16px;
+    border-radius: 14px;
+}
+
+.gk-settings.dark-preview .settings-card,
+.gk-settings.dark-preview .card-header,
+.gk-settings.dark-preview .settings-actions {
+    background: #1f2937;
+    border-color: #374151;
+}
+
+.gk-settings.dark-preview .card-header,
+.gk-settings.dark-preview .form-label,
+.gk-settings.dark-preview .setting-info h6 {
+    color: #e2e8f0;
+}
+
+.gk-settings.dark-preview .text-muted,
+.gk-settings.dark-preview .setting-info p {
+    color: #a8b3c5 !important;
+}
+
+.gk-settings.dark-preview .form-control,
+.gk-settings.dark-preview .form-select,
+.gk-settings.dark-preview .status-field {
+    color: #e2e8f0;
+    background-color: #111827;
+    border-color: #4b5563;
+}
+
+@media (max-width: 767.98px) {
+    .gk-settings .card-header {
+        padding: 15px;
+    }
+
+    .gk-settings .card-body {
+        padding: 16px;
+    }
+
+    .gk-settings .setting-row {
+        gap: 12px;
+    }
+
+    .gk-settings .setting-info p {
+        font-size: .82rem;
+    }
+
+    .gk-settings .settings-actions {
+        position: static;
+    }
+}
+
+@media (max-width: 420px) {
+    .gk-settings .setting-row {
+        align-items: flex-start;
+    }
+
+    .gk-settings .form-check.form-switch {
+        margin-top: 3px;
+    }
+}
+</style>
+
+<script>
+(function () {
+    "use strict";
+
+    const form = document.getElementById("settingsForm");
+    const page = document.querySelector(".gk-settings");
+    const sensitivity = document.getElementById("detectionSensitivity");
+    const sensitivityValue = document.getElementById("sensitivityValue");
+    const darkMode = document.getElementById("darkMode");
+    const compactMode = document.getElementById("compactDashboard");
+    const message = document.getElementById("settingsMessage");
+
+    if (sensitivity && sensitivityValue) {
+        sensitivity.addEventListener("input", function () {
+            sensitivityValue.textContent = sensitivity.value + "%";
+        });
+    }
+
+    if (darkMode && page) {
+        darkMode.addEventListener("change", function () {
+            page.classList.toggle("dark-preview", darkMode.checked);
+        });
+    }
+
+    if (compactMode && page) {
+        compactMode.addEventListener("change", function () {
+            page.classList.toggle("compact-mode", compactMode.checked);
+        });
+    }
+
+    if (form) {
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            if (message) {
+                message.classList.remove("d-none");
+                message.scrollIntoView({
+                    behavior: "smooth",
+                    block: "nearest"
+                });
+            }
+        });
+
+        form.addEventListener("reset", function () {
+            window.setTimeout(function () {
+                if (sensitivity && sensitivityValue) {
+                    sensitivityValue.textContent = sensitivity.value + "%";
+                }
+
+                if (page) {
+                    page.classList.remove("dark-preview", "compact-mode");
+                }
+
+                if (message) {
+                    message.classList.add("d-none");
+                }
+            }, 0);
+        });
+    }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,832 @@
+
+{% extends "base.html" %}
+
+{% block title %}Reports & Analytics | GateKeeper AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 gk-reports">
+
+    <!-- Page Header -->
+    <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="heading-icon"><i class="fas fa-chart-line"></i></span>
+                <h2 class="fw-bold mb-0">Reports & Analytics</h2>
+            </div>
+            <p class="text-muted mb-0">Monitor visitor activity, vehicle movements and security events.</p>
+        </div>
+        <button type="button" class="btn btn-outline-primary" onclick="window.print()">
+            <i class="fas fa-print me-2"></i>Print Report
+        </button>
+    </div>
+
+    <!-- Report Categories -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card report-type-card h-100">
+                <div class="card-body">
+                    <div class="report-type-icon icon-blue">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h5 class="mt-3 fw-bold">Visitor Report</h5>
+                    <p class="text-muted small">Review visitor registrations and gate activity.</p>
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+                            onclick="chooseReport('visitors')">
+                        View Report <i class="fas fa-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card report-type-card h-100">
+                <div class="card-body">
+                    <div class="report-type-icon icon-green">
+                        <i class="fas fa-car"></i>
+                    </div>
+                    <h5 class="mt-3 fw-bold">Vehicle Report</h5>
+                    <p class="text-muted small">Review vehicle registrations and movements.</p>
+                    <button type="button" class="btn btn-sm btn-outline-success"
+                            onclick="chooseReport('vehicles')">
+                        View Report <i class="fas fa-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card report-type-card h-100">
+                <div class="card-body">
+                    <div class="report-type-icon icon-purple">
+                        <i class="fas fa-right-left"></i>
+                    </div>
+                    <h5 class="mt-3 fw-bold">Entry-Exit Report</h5>
+                    <p class="text-muted small">Track incoming and outgoing gate traffic.</p>
+                    <button type="button" class="btn btn-sm btn-outline-info"
+                            onclick="chooseReport('entry_exit')">
+                        View Report <i class="fas fa-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card report-type-card h-100">
+                <div class="card-body">
+                    <div class="report-type-icon icon-red">
+                        <i class="fas fa-shield-halved"></i>
+                    </div>
+                    <h5 class="mt-3 fw-bold">Security Alerts</h5>
+                    <p class="text-muted small">Review denied attempts and security events.</p>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                            onclick="chooseReport('security')">
+                        View Report <i class="fas fa-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Filters -->
+    <div class="card section-card mb-4" id="filtersSection">
+        <div class="card-header">
+            <h5 class="mb-0 fw-bold">
+                <i class="fas fa-filter text-primary me-2"></i>Generate Report
+            </h5>
+        </div>
+
+        <div class="card-body">
+            <form method="get" action="" id="reportFilterForm">
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-12 col-md-4">
+                        <label for="report_type" class="form-label fw-semibold">Report Type</label>
+                        <select class="form-select" id="report_type" name="report_type">
+                            <option value="all"
+                                {% if request.args.get('report_type', 'all') == 'all' %}selected{% endif %}>
+                                All Reports
+                            </option>
+                            <option value="visitors"
+                                {% if request.args.get('report_type') == 'visitors' %}selected{% endif %}>
+                                Visitor Report
+                            </option>
+                            <option value="vehicles"
+                                {% if request.args.get('report_type') == 'vehicles' %}selected{% endif %}>
+                                Vehicle Report
+                            </option>
+                            <option value="entry_exit"
+                                {% if request.args.get('report_type') == 'entry_exit' %}selected{% endif %}>
+                                Entry-Exit Report
+                            </option>
+                            <option value="security"
+                                {% if request.args.get('report_type') == 'security' %}selected{% endif %}>
+                                Security Alerts
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <label for="start_date" class="form-label fw-semibold">Start Date</label>
+                        <input type="date" class="form-control" id="start_date" name="start_date"
+                               value="{{ request.args.get('start_date', '') }}">
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <label for="end_date" class="form-label fw-semibold">End Date</label>
+                        <input type="date" class="form-control" id="end_date" name="end_date"
+                               value="{{ request.args.get('end_date', '') }}">
+                    </div>
+
+                    <div class="col-12 col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-chart-column me-2"></i>Generate
+                        </button>
+                    </div>
+
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button type="button" class="btn btn-success btn-sm" onclick="exportCSV()">
+                        <i class="fas fa-file-csv me-1"></i>Export CSV
+                    </button>
+
+                    <button type="button" class="btn btn-outline-success btn-sm"
+                            onclick="showExportNotice('Excel')">
+                        <i class="fas fa-file-excel me-1"></i>Export Excel
+                    </button>
+
+                    <button type="button" class="btn btn-outline-danger btn-sm"
+                            onclick="showExportNotice('PDF')">
+                        <i class="fas fa-file-pdf me-1"></i>Export PDF
+                    </button>
+                </div>
+            </form>
+            <div id="exportNotice" class="alert alert-info mt-3 mb-0 d-none" role="status"></div>
+        </div>
+    </div>
+
+    <!-- Metrics -->
+    {% set metrics = analytics|default({}, true) %}
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="metric-label">Total Visitors</div>
+                    <div class="metric-value">{{ metrics.get('total_visitors', 0) }}</div>
+                    <div class="metric-icon icon-blue"><i class="fas fa-users"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="metric-label">Total Vehicles</div>
+                    <div class="metric-value">{{ metrics.get('total_vehicles', 0) }}</div>
+                    <div class="metric-icon icon-green"><i class="fas fa-car"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="metric-label">Entries</div>
+                    <div class="metric-value">{{ metrics.get('total_entries', 0) }}</div>
+                    <div class="metric-icon icon-blue"><i class="fas fa-arrow-right-to-bracket"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="metric-label">Exits</div>
+                    <div class="metric-value">{{ metrics.get('total_exits', 0) }}</div>
+                    <div class="metric-icon icon-orange"><i class="fas fa-arrow-right-from-bracket"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="metric-label">Denied Attempts</div>
+                    <div class="metric-value">{{ metrics.get('denied_attempts', 0) }}</div>
+                    <div class="metric-icon icon-red"><i class="fas fa-ban"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="card metric-card h-100">
+                <div class="card-body">
+                    <div class="metric-label">Security Alerts</div>
+                    <div class="metric-value">{{ metrics.get('security_alerts', 0) }}</div>
+                    <div class="metric-icon icon-purple"><i class="fas fa-shield-halved"></i></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Charts: data is stored in HTML attributes, not in a Jinja JavaScript object -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-12 col-xl-8">
+            <div class="card section-card h-100">
+                <div class="card-header">
+                    <h5 class="fw-bold mb-0">Daily Entries vs Exits</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas
+                            id="entriesExitsChart"
+                            data-labels='{{ metrics.get("daily_labels", [])|tojson|forceescape }}'
+                            data-entries='{{ metrics.get("daily_entries", [])|tojson|forceescape }}'
+                            data-exits='{{ metrics.get("daily_exits", [])|tojson|forceescape }}'>
+                        </canvas>
+                    </div>
+                    <p class="chart-empty text-muted text-center d-none">
+                        No entry and exit data available.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <div class="card section-card h-100">
+                <div class="card-header">
+                    <h5 class="fw-bold mb-0">Visitor Trend</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas
+                            id="visitorTrendChart"
+                            data-labels='{{ metrics.get("visitor_labels", [])|tojson|forceescape }}'
+                            data-values='{{ metrics.get("visitor_trend", [])|tojson|forceescape }}'>
+                        </canvas>
+                    </div>
+                    <p class="chart-empty text-muted text-center d-none">
+                        No visitor trend data available.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-6">
+            <div class="card section-card h-100">
+                <div class="card-header">
+                    <h5 class="fw-bold mb-0">Verification Method Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas
+                            id="verificationChart"
+                            data-labels='{{ metrics.get("verification_labels", [])|tojson|forceescape }}'
+                            data-values='{{ metrics.get("verification_values", [])|tojson|forceescape }}'>
+                        </canvas>
+                    </div>
+                    <p class="chart-empty text-muted text-center d-none">
+                        No verification data available.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-6">
+            <div class="card section-card h-100">
+                <div class="card-header">
+                    <h5 class="fw-bold mb-0">Alert Severity Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas
+                            id="severityChart"
+                            data-labels='{{ metrics.get("severity_labels", [])|tojson|forceescape }}'
+                            data-values='{{ metrics.get("severity_values", [])|tojson|forceescape }}'>
+                        </canvas>
+                    </div>
+                    <p class="chart-empty text-muted text-center d-none">
+                        No security alert data available.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Recent Reports -->
+    <div class="card section-card mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="fw-bold mb-0">
+                <i class="fas fa-clock-rotate-left text-primary me-2"></i>Recent Reports
+            </h5>
+            <span class="badge text-bg-primary">
+                {{ recent_reports|default([], true)|length }} reports
+            </span>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="reportsTable">
+                    <thead>
+                        <tr>
+                            <th>Report Name</th>
+                            <th>Date</th>
+                            <th>Generated By</th>
+                            <th>Format</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for report in recent_reports|default([], true) %}
+                        <tr>
+                            <td>
+                                <i class="fas fa-file-lines text-primary me-2"></i>
+                                {{ report.get('name', 'Report') }}
+                            </td>
+                            <td>{{ report.get('date', '-') }}</td>
+                            <td>{{ report.get('generated_by', 'Admin') }}</td>
+                            <td>
+                                {% set report_format = report.get('format', 'CSV')|upper %}
+                                {% if report_format == 'PDF' %}
+                                    <span class="badge text-bg-danger">PDF</span>
+                                {% elif report_format in ['XLS', 'XLSX', 'EXCEL'] %}
+                                    <span class="badge text-bg-success">{{ report_format }}</span>
+                                {% else %}
+                                    <span class="badge text-bg-primary">{{ report_format }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if report.get('url') %}
+                                <a class="btn btn-sm btn-outline-primary"
+                                   href="{{ report.get('url') }}"
+                                   title="Download report">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                                {% else %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                        disabled title="Download unavailable">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5">
+                                <i class="fas fa-folder-open fa-2x text-muted mb-3"></i>
+                                <h6 class="fw-bold">No reports available</h6>
+                                <p class="text-muted mb-0">
+                                    Reports will appear here when records are provided.
+                                </p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Export placeholder modal -->
+<div class="modal fade" id="exportPlaceholderModal" tabindex="-1"
+     aria-labelledby="exportPlaceholderTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exportPlaceholderTitle">Export Format</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="exportPlaceholderMessage">
+                This export format requires backend support.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.gk-reports {
+    color: #202b3c;
+}
+
+.gk-reports .heading-icon {
+    color: #2563eb;
+    font-size: 1.7rem;
+}
+
+.gk-reports .report-type-card,
+.gk-reports .metric-card,
+.gk-reports .section-card {
+    border: 1px solid #e8edf4;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(31, 45, 61, .035);
+}
+
+.gk-reports .report-type-card {
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.gk-reports .report-type-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 24px rgba(31, 45, 61, .09);
+}
+
+.gk-reports .report-type-icon {
+    display: flex;
+    width: 50px;
+    height: 50px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+    font-size: 1.35rem;
+}
+
+.gk-reports .icon-blue {
+    color: #2563eb;
+    background: #eaf1ff;
+}
+
+.gk-reports .icon-green {
+    color: #15803d;
+    background: #e8f8ed;
+}
+
+.gk-reports .icon-purple {
+    color: #7c3aed;
+    background: #f1eaff;
+}
+
+.gk-reports .icon-red {
+    color: #dc2626;
+    background: #ffebeb;
+}
+
+.gk-reports .icon-orange {
+    color: #c2410c;
+    background: #fff0e5;
+}
+
+.gk-reports .metric-card .card-body {
+    position: relative;
+    min-height: 130px;
+    overflow: hidden;
+}
+
+.gk-reports .metric-label {
+    color: #697586;
+    font-size: .82rem;
+    font-weight: 600;
+    max-width: 78%;
+}
+
+.gk-reports .metric-value {
+    margin-top: 13px;
+    font-size: 1.85rem;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.gk-reports .metric-icon {
+    position: absolute;
+    right: 14px;
+    bottom: 13px;
+    display: flex;
+    width: 42px;
+    height: 42px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    opacity: .9;
+}
+
+.gk-reports .card-header {
+    padding: 17px 20px;
+    background: #fff;
+    border-bottom: 1px solid #edf0f5;
+    border-radius: 14px 14px 0 0;
+}
+
+.gk-reports .card-body {
+    padding: 20px;
+}
+
+.gk-reports .chart-container {
+    position: relative;
+    width: 100%;
+    height: 300px;
+}
+
+.gk-reports #reportsTable thead th {
+    background: #f7f9fc;
+    color: #5a6678;
+    font-size: .82rem;
+    font-weight: 700;
+    white-space: nowrap;
+    padding: 14px 16px;
+}
+
+.gk-reports #reportsTable tbody td {
+    padding: 14px 16px;
+    font-size: .9rem;
+}
+
+.gk-reports .form-control,
+.gk-reports .form-select {
+    min-height: 42px;
+    border-color: #dce3ed;
+}
+
+.gk-reports .form-control:focus,
+.gk-reports .form-select:focus {
+    border-color: #86aefb;
+    box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .12);
+}
+
+@media (max-width: 767.98px) {
+    .gk-reports .page-heading h2 {
+        font-size: 1.4rem;
+    }
+
+    .gk-reports .chart-container {
+        height: 260px;
+    }
+
+    .gk-reports .metric-value {
+        font-size: 1.5rem;
+    }
+
+    .gk-reports .card-body {
+        padding: 16px;
+    }
+}
+
+@media print {
+    .gk-reports .page-heading button,
+    .gk-reports #filtersSection,
+    .gk-reports .report-type-card button,
+    .gk-reports .modal,
+    .gk-reports .btn {
+        display: none !important;
+    }
+
+    .gk-reports .card {
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    body {
+        background: #fff !important;
+    }
+}
+</style>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+<script>
+(function () {
+    "use strict";
+
+    function readArray(canvas, attribute) {
+        const raw = canvas.getAttribute(attribute);
+
+        if (!raw) {
+            return [];
+        }
+
+        try {
+            const value = JSON.parse(raw);
+            return Array.isArray(value) ? value : [];
+        } catch (error) {
+            console.error("Invalid chart data:", attribute, error);
+            return [];
+        }
+    }
+
+    function createChart(canvasId, type, datasets, pieChart) {
+        const canvas = document.getElementById(canvasId);
+
+        if (!canvas) {
+            return;
+        }
+
+        const labels = readArray(canvas, "data-labels");
+        const hasValues = datasets.some(function (dataset) {
+            return Array.isArray(dataset.data) && dataset.data.length > 0;
+        });
+
+        if (!labels.length || !hasValues) {
+            canvas.classList.add("d-none");
+
+            const emptyMessage = canvas.parentElement.parentElement.querySelector(".chart-empty");
+
+            if (emptyMessage) {
+                emptyMessage.classList.remove("d-none");
+            }
+
+            return;
+        }
+
+        if (typeof Chart === "undefined") {
+            console.error("Chart.js is unavailable.");
+            return;
+        }
+
+        new Chart(canvas, {
+            type: type,
+            data: {
+                labels: labels,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: pieChart,
+                        position: "bottom"
+                    }
+                },
+                scales: pieChart ? {} : {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const entriesCanvas = document.getElementById("entriesExitsChart");
+
+        if (entriesCanvas) {
+            createChart("entriesExitsChart", "line", [
+                {
+                    label: "Entries",
+                    data: readArray(entriesCanvas, "data-entries"),
+                    borderColor: "#2563eb",
+                    backgroundColor: "rgba(37, 99, 235, .10)",
+                    tension: .35,
+                    fill: true
+                },
+                {
+                    label: "Exits",
+                    data: readArray(entriesCanvas, "data-exits"),
+                    borderColor: "#16a34a",
+                    backgroundColor: "rgba(22, 163, 74, .08)",
+                    tension: .35,
+                    fill: true
+                }
+            ], false);
+        }
+
+        const visitorCanvas = document.getElementById("visitorTrendChart");
+
+        if (visitorCanvas) {
+            createChart("visitorTrendChart", "bar", [
+                {
+                    label: "Visitors",
+                    data: readArray(visitorCanvas, "data-values"),
+                    backgroundColor: "#6366f1",
+                    borderRadius: 5
+                }
+            ], false);
+        }
+
+        const verificationCanvas = document.getElementById("verificationChart");
+
+        if (verificationCanvas) {
+            createChart("verificationChart", "doughnut", [
+                {
+                    label: "Verification Methods",
+                    data: readArray(verificationCanvas, "data-values"),
+                    backgroundColor: [
+                        "#2563eb", "#16a34a", "#f59e0b",
+                        "#8b5cf6", "#06b6d4", "#ef4444"
+                    ],
+                    borderWidth: 2
+                }
+            ], true);
+        }
+
+        const severityCanvas = document.getElementById("severityChart");
+
+        if (severityCanvas) {
+            createChart("severityChart", "pie", [
+                {
+                    label: "Alert Severity",
+                    data: readArray(severityCanvas, "data-values"),
+                    backgroundColor: [
+                        "#16a34a", "#f59e0b", "#f97316",
+                        "#dc2626", "#7f1d1d"
+                    ],
+                    borderWidth: 2
+                }
+            ], true);
+        }
+    });
+
+    window.chooseReport = function (type) {
+        const selector = document.getElementById("report_type");
+
+        if (selector) {
+            selector.value = type;
+        }
+
+        const filters = document.getElementById("filtersSection");
+
+        if (filters) {
+            filters.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+        }
+    };
+
+    window.showExportNotice = function (format) {
+        const notice = document.getElementById("exportNotice");
+
+        if (!notice) {
+            return;
+        }
+
+        notice.textContent = format + " export needs backend support. CSV export is available for the displayed reports table.";
+        notice.classList.remove("d-none");
+    };
+
+    window.exportCSV = function () {
+        const table = document.getElementById("reportsTable");
+
+        if (!table) {
+            window.alert("Reports table could not be found.");
+            return;
+        }
+
+        const rows = Array.from(table.querySelectorAll("tr"));
+
+        const csvRows = rows.map(function (row) {
+            const cells = Array.from(row.querySelectorAll("th, td"));
+
+            return cells.map(function (cell) {
+                let value = cell.innerText.trim().replace(/\s+/g, " ");
+
+                if (cell.cellIndex === cells.length - 1) {
+                    value = "";
+                }
+
+                value = value.replace(/"/g, '""');
+                return '"' + value + '"';
+            }).join(",");
+        });
+
+        const csvContent = "\uFEFF" + csvRows.join("\r\n");
+        const blob = new Blob([csvContent], {
+            type: "text/csv;charset=utf-8;"
+        });
+
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = downloadUrl;
+        link.download = "gatekeeper-reports.csv";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(downloadUrl);
+    };
+
+    const filterForm = document.getElementById("reportFilterForm");
+
+    if (filterForm) {
+        filterForm.addEventListener("submit", function (event) {
+            const startDate = document.getElementById("start_date").value;
+            const endDate = document.getElementById("end_date").value;
+
+            if (startDate && endDate && startDate > endDate) {
+                event.preventDefault();
+                window.alert("Start date cannot be later than end date.");
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,1266 @@
+
+{% extends "base.html" %}
+
+{% block title %}Gate Control Center | GateKeeper AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-4 guard-dashboard">
+
+    <style>
+        .guard-dashboard {
+            --guard-primary: #2563eb;
+            --guard-dark: #172033;
+            --guard-muted: #64748b;
+            --guard-border: #e2e8f0;
+            --guard-green: #16a34a;
+            --guard-red: #dc2626;
+            color: var(--guard-dark);
+        }
+
+        .guard-dashboard .page-heading {
+            font-weight: 800;
+            letter-spacing: -.6px;
+        }
+
+        .guard-dashboard .muted-text {
+            color: var(--guard-muted);
+        }
+
+        .guard-dashboard .panel {
+            background: var(--bs-body-bg, #fff);
+            border: 1px solid var(--guard-border);
+            border-radius: 16px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, .035);
+        }
+
+        .guard-dashboard .panel-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--guard-border);
+        }
+
+        .guard-dashboard .panel-body {
+            padding: 20px;
+        }
+
+        .guard-dashboard .status-card {
+            height: 100%;
+            padding: 16px;
+            border: 1px solid var(--guard-border);
+            border-radius: 12px;
+            background: var(--bs-body-bg, #fff);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .guard-dashboard .status-icon,
+        .guard-dashboard .stat-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-size: 19px;
+        }
+
+        .guard-dashboard .status-icon {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .guard-dashboard .status-icon.offline {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .guard-dashboard .status-label {
+            font-size: 13px;
+            color: var(--guard-muted);
+            margin-bottom: 5px;
+        }
+
+        .guard-dashboard .status-value {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .guard-dashboard .live-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            margin-right: 6px;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, .12);
+        }
+
+        .guard-dashboard .quick-action {
+            height: 100%;
+            min-height: 110px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 18px;
+            border: 1px solid var(--guard-border);
+            border-radius: 14px;
+            background: var(--bs-body-bg, #fff);
+            color: var(--guard-dark);
+            text-decoration: none;
+            transition: transform .18s ease, box-shadow .18s ease,
+                        border-color .18s ease;
+        }
+
+        .guard-dashboard .quick-action:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 22px rgba(15, 23, 42, .08);
+            border-color: #93c5fd;
+            color: var(--guard-primary);
+        }
+
+        .guard-dashboard .action-icon {
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            background: #eff6ff;
+            color: #2563eb;
+            font-size: 18px;
+        }
+
+        .guard-dashboard .action-title {
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .guard-dashboard .stat-card {
+            padding: 19px;
+            border-radius: 14px;
+            border: 1px solid var(--guard-border);
+            background: var(--bs-body-bg, #fff);
+            height: 100%;
+        }
+
+        .guard-dashboard .stat-icon.blue {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .guard-dashboard .stat-icon.purple {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        .guard-dashboard .stat-icon.green {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .guard-dashboard .stat-icon.red {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .guard-dashboard .stat-number {
+            font-size: 28px;
+            font-weight: 800;
+            line-height: 1.2;
+            margin: 14px 0 5px;
+        }
+
+        .guard-dashboard .stat-label {
+            color: var(--guard-muted);
+            font-size: 13px;
+        }
+
+        .guard-dashboard .camera-preview {
+            position: relative;
+            min-height: 245px;
+            height: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #0b1220;
+            color: #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .guard-dashboard .camera-preview::before {
+            content: "";
+            position: absolute;
+            inset: 12px;
+            border: 1px solid rgba(148, 163, 184, .3);
+            border-radius: 8px;
+            pointer-events: none;
+        }
+
+        .guard-dashboard .camera-grid {
+            position: absolute;
+            inset: 0;
+            opacity: .14;
+            background-image:
+                linear-gradient(rgba(148, 163, 184, .4) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, .4) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        .guard-dashboard .camera-content {
+            position: relative;
+            z-index: 1;
+            padding: 25px;
+        }
+
+        .guard-dashboard .camera-content i {
+            font-size: 42px;
+            margin-bottom: 14px;
+        }
+
+        .guard-dashboard .camera-top {
+            position: absolute;
+            top: 22px;
+            left: 24px;
+            right: 24px;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .5px;
+        }
+
+        .guard-dashboard .camera-bottom {
+            position: absolute;
+            bottom: 22px;
+            left: 24px;
+            right: 24px;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+        }
+
+        .guard-dashboard .verification-result {
+            border: 1px solid var(--guard-border);
+            border-radius: 12px;
+            padding: 17px;
+            height: 100%;
+        }
+
+        .guard-dashboard .decision-box {
+            padding: 16px 10px;
+            text-align: center;
+            border-radius: 12px;
+            margin-top: 15px;
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .guard-dashboard .decision-allow {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .guard-dashboard .decision-deny {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .guard-dashboard .decision-pending {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+        }
+
+        .guard-dashboard .info-label {
+            font-size: 12px;
+            color: var(--guard-muted);
+            margin-bottom: 5px;
+        }
+
+        .guard-dashboard .info-value {
+            font-size: 14px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .guard-dashboard .activity-icon {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+        }
+
+        .guard-dashboard .activity-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--guard-border);
+        }
+
+        .guard-dashboard .activity-row:last-child {
+            border-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .guard-dashboard .activity-title {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .guard-dashboard .activity-meta {
+            font-size: 12px;
+            color: var(--guard-muted);
+            margin-top: 4px;
+        }
+
+        .guard-dashboard .badge-allowed {
+            color: #166534;
+            background: #dcfce7;
+        }
+
+        .guard-dashboard .badge-denied {
+            color: #991b1b;
+            background: #fee2e2;
+        }
+
+        .guard-dashboard .badge-warning {
+            color: #92400e;
+            background: #fef3c7;
+        }
+
+        .guard-dashboard .badge-neutral {
+            color: #475569;
+            background: #f1f5f9;
+        }
+
+        .guard-dashboard .alert-item {
+            border: 1px solid var(--guard-border);
+            border-left: 4px solid #dc2626;
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .guard-dashboard .alert-item.warning {
+            border-left-color: #f59e0b;
+        }
+
+        .guard-dashboard .alert-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .guard-dashboard .table {
+            --bs-table-bg: transparent;
+            margin-bottom: 0;
+        }
+
+        .guard-dashboard .table th {
+            font-size: 11px;
+            color: var(--guard-muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            font-weight: 700;
+            white-space: nowrap;
+            padding: 13px 16px;
+        }
+
+        .guard-dashboard .table td {
+            font-size: 13px;
+            vertical-align: middle;
+            padding: 14px 16px;
+        }
+
+        .guard-dashboard .empty-state {
+            text-align: center;
+            padding: 28px 15px;
+            color: var(--guard-muted);
+            font-size: 13px;
+        }
+
+        @media (max-width: 767.98px) {
+            .guard-dashboard .page-heading {
+                font-size: 24px;
+            }
+
+            .guard-dashboard .panel-body {
+                padding: 15px;
+            }
+
+            .guard-dashboard .stat-card {
+                padding: 14px;
+            }
+
+            .guard-dashboard .stat-number {
+                font-size: 24px;
+            }
+
+            .guard-dashboard .camera-preview {
+                min-height: 220px;
+            }
+        }
+    </style>
+
+    <!-- PAGE HEADER -->
+    <div class="d-flex flex-column flex-md-row justify-content-between
+                align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="small muted-text mb-2">
+                <i class="fas fa-shield-alt me-1"></i>
+                GateKeeper AI / Guard Operations
+            </div>
+
+            <h1 class="page-heading h2 mb-2">Gate Control Center</h1>
+
+            <p class="muted-text mb-0">
+                Monitor entries, verify vehicles, and manage gate security in real time.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge rounded-pill text-bg-light border px-3 py-2">
+                <i class="fas fa-calendar-day me-1"></i>
+                {{ today_date | default('', true) }}
+            </span>
+
+            <span class="badge rounded-pill text-bg-light border px-3 py-2">
+                <i class="fas fa-user-shield me-1"></i>
+                {{ current_user.name | default(guard_name | default('Security Guard', true), true) if current_user is defined and current_user else guard_name | default('Security Guard', true) }}
+            </span>
+
+            <span class="badge rounded-pill text-bg-light border px-3 py-2">
+                <i class="fas fa-door-open me-1"></i>
+                {{ gate_name | default('Main Gate', true) }}
+            </span>
+        </div>
+    </div>
+
+    <!-- CURRENT GATE STATUS -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-xl-3">
+            <div class="status-card">
+                <div class="status-icon {% if gate_status | default('ready', true) | lower not in ['open', 'ready', 'online'] %}offline{% endif %}">
+                    <i class="fas fa-door-open"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="status-label">Gate Status</div>
+                    <div class="status-value">
+                        <span class="live-dot"></span>
+                        {{ gate_status | default('Open / Ready', true) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="status-card">
+                <div class="status-icon {% if camera_status | default('online', true) | lower not in ['online', 'ready', 'active'] %}offline{% endif %}">
+                    <i class="fas fa-video"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="status-label">Camera</div>
+                    <div class="status-value">
+                        {{ camera_status | default('Online', true) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="status-card">
+                <div class="status-icon {% if qr_status | default('ready', true) | lower not in ['ready', 'online', 'active'] %}offline{% endif %}">
+                    <i class="fas fa-qrcode"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="status-label">QR Scanner</div>
+                    <div class="status-value">
+                        {{ qr_status | default('Ready', true) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="status-card">
+                <div class="status-icon {% if anpr_status | default('ready', true) | lower not in ['ready', 'online', 'active'] %}offline{% endif %}">
+                    <i class="fas fa-car"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="status-label">ANPR / OCR</div>
+                    <div class="status-value">
+                        {{ anpr_status | default('Ready', true) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <section class="mb-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1">Quick Actions</h2>
+                <p class="small muted-text mb-0">
+                    Access frequently used gate operations.
+                </p>
+            </div>
+            <i class="fas fa-bolt text-warning fs-5"></i>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-6 col-md-4 col-xl">
+                <a href="{{ url_for('guard.scan_qr') if false else '#' }}"
+                   class="quick-action guard-action"
+                   data-action="scan-qr">
+                    <span class="action-icon"><i class="fas fa-qrcode"></i></span>
+                    <span class="d-flex justify-content-between align-items-center w-100 gap-2">
+                        <span class="action-title">Scan QR</span>
+                        <i class="fas fa-arrow-right small"></i>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-xl">
+                <a href="{{ url_for('guard.vehicle_check') if false else '#' }}"
+                   class="quick-action guard-action"
+                   data-action="vehicle-check">
+                    <span class="action-icon"><i class="fas fa-car-side"></i></span>
+                    <span class="d-flex justify-content-between align-items-center w-100 gap-2">
+                        <span class="action-title">Vehicle Check</span>
+                        <i class="fas fa-arrow-right small"></i>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-xl">
+                <a href="{{ url_for('guard.record_entry') if false else '#' }}"
+                   class="quick-action guard-action"
+                   data-action="record-entry">
+                    <span class="action-icon"><i class="fas fa-sign-in-alt"></i></span>
+                    <span class="d-flex justify-content-between align-items-center w-100 gap-2">
+                        <span class="action-title">Record Entry</span>
+                        <i class="fas fa-arrow-right small"></i>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-xl">
+                <a href="{{ url_for('guard.record_exit') if false else '#' }}"
+                   class="quick-action guard-action"
+                   data-action="record-exit">
+                    <span class="action-icon"><i class="fas fa-sign-out-alt"></i></span>
+                    <span class="d-flex justify-content-between align-items-center w-100 gap-2">
+                        <span class="action-title">Record Exit</span>
+                        <i class="fas fa-arrow-right small"></i>
+                    </span>
+                </a>
+            </div>
+
+            <div class="col-6 col-md-4 col-xl">
+                <a href="{{ url_for('guard.alerts') if false else '#' }}"
+                   class="quick-action guard-action"
+                   data-action="view-alerts">
+                    <span class="action-icon"><i class="fas fa-bell"></i></span>
+                    <span class="d-flex justify-content-between align-items-center w-100 gap-2">
+                        <span class="action-title">View Alerts</span>
+                        <i class="fas fa-arrow-right small"></i>
+                    </span>
+                </a>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- TODAY'S STATISTICS -->
+    <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1">Today's Statistics</h2>
+                <p class="small muted-text mb-0">
+                    Summary of gate operations for today.
+                </p>
+            </div>
+            <span class="small muted-text">
+                <i class="fas fa-chart-bar me-1"></i> Daily overview
+            </span>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="stat-label">Total Entries</span>
+                        <span class="stat-icon blue"><i class="fas fa-sign-in-alt"></i></span>
+                    </div>
+                    <div class="stat-number">{{ stats.entries | default(today_entries | default(0, true), true) if stats is defined and stats else today_entries | default(0, true) }}</div>
+                    <div class="stat-label">Recorded gate entries</div>
+                </div>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="stat-label">Total Exits</span>
+                        <span class="stat-icon purple"><i class="fas fa-sign-out-alt"></i></span>
+                    </div>
+                    <div class="stat-number">{{ stats.exits | default(today_exits | default(0, true), true) if stats is defined and stats else today_exits | default(0, true) }}</div>
+                    <div class="stat-label">Recorded gate exits</div>
+                </div>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="stat-label">Allowed</span>
+                        <span class="stat-icon green"><i class="fas fa-check-circle"></i></span>
+                    </div>
+                    <div class="stat-number text-success">{{ stats.allowed | default(today_allowed | default(0, true), true) if stats is defined and stats else today_allowed | default(0, true) }}</div>
+                    <div class="stat-label">Authorized movements</div>
+                </div>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="stat-label">Denied</span>
+                        <span class="stat-icon red"><i class="fas fa-ban"></i></span>
+                    </div>
+                    <div class="stat-number text-danger">{{ stats.denied | default(today_denied | default(0, true), true) if stats is defined and stats else today_denied | default(0, true) }}</div>
+                    <div class="stat-label">Rejected movements</div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- LIVE VERIFICATION -->
+    <section class="mb-4">
+        <div class="d-flex flex-column flex-sm-row justify-content-between
+                    align-items-sm-center gap-2 mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1">Live Verification</h2>
+                <p class="small muted-text mb-0">
+                    Camera monitoring and vehicle authorization overview.
+                </p>
+            </div>
+
+            <span class="badge rounded-pill text-bg-light border px-3 py-2">
+                <span class="live-dot"></span> Live panel
+            </span>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header d-flex flex-wrap align-items-center
+                        justify-content-between gap-2">
+                <div class="fw-bold">
+                    <i class="fas fa-eye text-primary me-2"></i>
+                    Gate Camera & Verification
+                </div>
+                <span class="small muted-text">
+                    {{ camera_name | default('Main Gate Camera', true) }}
+                </span>
+            </div>
+
+            <div class="panel-body">
+                <div class="row g-4">
+
+                    <!-- CAMERA PLACEHOLDER -->
+                    <div class="col-12 col-lg-7">
+                        <div class="camera-preview">
+                            <div class="camera-grid"></div>
+
+                            <div class="camera-top">
+                                <span><i class="fas fa-circle text-danger me-1"></i> CAMERA FEED</span>
+                                <span>{{ camera_status | default('ONLINE', true) | upper }}</span>
+                            </div>
+
+                            <div class="camera-content">
+                                <i class="fas fa-video"></i>
+                                <h3 class="h6 fw-bold text-white">
+                                    Camera Preview
+                                </h3>
+                                <p class="small mb-0">
+                                    Live camera feed will appear here.
+                                </p>
+                                <p class="small mt-2 mb-0 text-secondary">
+                                    Connect your OpenCV stream to display video.
+                                </p>
+                            </div>
+
+                            <div class="camera-bottom">
+                                <span><i class="fas fa-crosshairs me-1"></i> ANPR ZONE</span>
+                                <span id="camera-clock">--:--:--</span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 mt-3 small muted-text">
+                            <i class="fas fa-info-circle"></i>
+                            Camera preview is a UI placeholder; no camera stream is connected by this template.
+                        </div>
+                    </div>
+
+                    <!-- VERIFICATION DETAILS -->
+                    <div class="col-12 col-lg-5">
+                        <div class="verification-result">
+
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h3 class="h6 fw-bold mb-0">Verification Details</h3>
+                                <span class="badge text-bg-light border">
+                                    <i class="fas fa-shield-alt me-1"></i> Security
+                                </span>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="info-label">Detected Vehicle Number</div>
+                                <div class="info-value fs-4 font-monospace"
+                                     id="detected-vehicle">
+                                    {{ verification.vehicle_number | default(detected_vehicle | default('Not detected', true), true) if verification is defined and verification else detected_vehicle | default('Not detected', true) }}
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-6">
+                                    <div class="info-label">Verification Method</div>
+                                    <div class="info-value" id="verification-method">
+                                        {{ verification.method | default('ANPR / OCR', true) if verification is defined and verification else 'ANPR / OCR' }}
+                                    </div>
+                                </div>
+
+                                <div class="col-6">
+                                    <div class="info-label">Last Checked</div>
+                                    <div class="info-value" id="verification-time">
+                                        {{ verification.time | default('--:--:--', true) if verification is defined and verification else '--:--:--' }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-2">
+                                <div class="info-label">Verification Result</div>
+                                <div class="info-value" id="verification-result">
+                                    {{ verification.result | default('Awaiting verification', true) if verification is defined and verification else 'Awaiting verification' }}
+                                </div>
+                            </div>
+
+                            {% set initial_decision = verification.decision | default('pending', true) | lower if verification is defined and verification else 'pending' %}
+
+                            <div id="decision-display"
+                                 class="decision-box {% if initial_decision in ['allow', 'allowed', 'approved'] %}decision-allow{% elif initial_decision in ['deny', 'denied', 'rejected'] %}decision-deny{% else %}decision-pending{% endif %}">
+                                {% if initial_decision in ['allow', 'allowed', 'approved'] %}
+                                    <i class="fas fa-check-circle me-2"></i>ALLOW
+                                {% elif initial_decision in ['deny', 'denied', 'rejected'] %}
+                                    <i class="fas fa-times-circle me-2"></i>DENY
+                                {% else %}
+                                    <i class="fas fa-hourglass-half me-2"></i>PENDING
+                                {% endif %}
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <button type="button"
+                                        class="btn btn-primary flex-fill"
+                                        id="refresh-verification">
+                                    <i class="fas fa-sync-alt me-1"></i>
+                                    Refresh UI
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-outline-secondary flex-fill"
+                                        id="clear-verification">
+                                    <i class="fas fa-eraser me-1"></i>
+                                    Clear Panel
+                                </button>
+                            </div>
+
+                            <p class="small muted-text mt-3 mb-0">
+                                <i class="fas fa-exclamation-circle me-1"></i>
+                                ALLOW/DENY is displayed from template data only.
+                                Actual authorization must be decided by the backend.
+                            </p>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RECENT ACTIVITY AND SECURITY ALERTS -->
+    <div class="row g-4 mb-4">
+
+        <!-- RECENT GATE ACTIVITY -->
+        <div class="col-12 col-xl-7">
+            <div class="panel h-100">
+
+                <div class="panel-header d-flex justify-content-between
+                            align-items-center gap-2">
+                    <div>
+                        <h2 class="h6 fw-bold mb-1">Recent Gate Activity</h2>
+                        <p class="small muted-text mb-0">
+                            Latest recorded movements.
+                        </p>
+                    </div>
+
+                    <span class="badge text-bg-light border">
+                        <i class="fas fa-history me-1"></i> Activity
+                    </span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Person / Vehicle</th>
+                                <th>Action</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="recent-activity-body">
+                            {% set activity_items = recent_activity | default(activities | default([], true), true) %}
+
+                            {% for activity in activity_items %}
+                            {% set activity_result = activity.result | default(activity.status | default('pending', true), true) | lower %}
+                            <tr>
+                                <td class="text-nowrap">
+                                    {{ activity.time | default(activity.timestamp | default('--:--', true), true) }}
+                                </td>
+
+                                <td>
+                                    <div class="fw-semibold">
+                                        {{ activity.person_name | default(activity.name | default('Unknown', true), true) }}
+                                    </div>
+                                    <div class="small muted-text font-monospace">
+                                        {{ activity.vehicle_number | default(activity.plate_number | default(activity.pass_id | default('-', true), true), true) }}
+                                    </div>
+                                </td>
+
+                                <td class="text-nowrap">
+                                    {% set activity_action = activity.action | default(activity.type | default('Entry', true), true) | lower %}
+                                    {% if activity_action in ['exit', 'out'] %}
+                                        <i class="fas fa-sign-out-alt text-primary me-1"></i>Exit
+                                    {% elif activity_action in ['denied', 'blocked', 'rejected'] %}
+                                        <i class="fas fa-ban text-danger me-1"></i>Denied
+                                    {% else %}
+                                        <i class="fas fa-sign-in-alt text-success me-1"></i>{{ activity.action | default(activity.type | default('Entry', true), true) | title }}
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {% if activity_result in ['allow', 'allowed', 'approved', 'success', 'verified'] %}
+                                        <span class="badge rounded-pill badge-allowed">Allowed</span>
+                                    {% elif activity_result in ['deny', 'denied', 'rejected', 'blocked', 'failed'] %}
+                                        <span class="badge rounded-pill badge-denied">Denied</span>
+                                    {% elif activity_result in ['warning', 'pending', 'review'] %}
+                                        <span class="badge rounded-pill badge-warning">{{ activity_result | title }}</span>
+                                    {% else %}
+                                        <span class="badge rounded-pill badge-neutral">{{ activity_result | title }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4">
+                                    <div class="empty-state">
+                                        <i class="fas fa-clipboard-list fs-3 mb-3 d-block"></i>
+                                        <div class="fw-semibold mb-1">No recent activity</div>
+                                        <div>Gate movements will appear here when data is provided.</div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+                <div class="panel-body border-top">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <span class="small muted-text" id="activity-refresh-status">
+                            Activity is rendered from server-provided data.
+                        </span>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary"
+                                id="refresh-activity">
+                            <i class="fas fa-sync-alt me-1"></i> Refresh UI
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- SECURITY ALERTS -->
+        <div class="col-12 col-xl-5">
+            <div class="panel h-100">
+
+                <div class="panel-header d-flex justify-content-between
+                            align-items-center gap-2">
+                    <div>
+                        <h2 class="h6 fw-bold mb-1">
+                            <i class="fas fa-shield-alt text-danger me-1"></i>
+                            Security Alerts
+                        </h2>
+                        <p class="small muted-text mb-0">
+                            Review incidents requiring attention.
+                        </p>
+                    </div>
+
+                    {% set alert_items = security_alerts | default(alerts | default([], true), true) %}
+                    <span class="badge rounded-pill badge-denied">
+                        {{ alert_items | length }} Alerts
+                    </span>
+                </div>
+
+                <div class="panel-body" id="security-alerts-list">
+
+                    {% for alert in alert_items %}
+                    {% set alert_level = alert.severity | default(alert.level | default('high', true), true) | lower %}
+
+                    <div class="alert-item {% if alert_level in ['medium', 'low', 'warning'] %}warning{% endif %}">
+                        <div class="d-flex justify-content-between
+                                    align-items-start gap-2 mb-2">
+
+                            <div class="fw-bold small">
+                                {% if alert_level in ['critical', 'high'] %}
+                                    <i class="fas fa-exclamation-triangle text-danger me-1"></i>
+                                {% else %}
+                                    <i class="fas fa-exclamation-circle text-warning me-1"></i>
+                                {% endif %}
+                                {{ alert.title | default(alert.type | default('Security Alert', true), true) }}
+                            </div>
+
+                            <span class="badge rounded-pill
+                                {% if alert_level in ['critical', 'high'] %}badge-denied
+                                {% elif alert_level in ['medium', 'low', 'warning'] %}badge-warning
+                                {% else %}badge-neutral{% endif %}">
+                                {{ alert_level | title }}
+                            </span>
+                        </div>
+
+                        <p class="small muted-text mb-2">
+                            {{ alert.message | default(alert.description | default('Review this security event.', true), true) }}
+                        </p>
+
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <span class="small muted-text">
+                                <i class="far fa-clock me-1"></i>
+                                {{ alert.time | default(alert.timestamp | default('Time unavailable', true), true) }}
+                            </span>
+
+                            {% if alert.vehicle_number | default('', true) %}
+                                <span class="small font-monospace fw-semibold">
+                                    {{ alert.vehicle_number }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-check-circle fs-2 text-success mb-3 d-block"></i>
+                        <div class="fw-semibold mb-1">No security alerts</div>
+                        <div>No alerts were supplied by the server.</div>
+                    </div>
+                    {% endfor %}
+
+                </div>
+
+                <div class="px-3 pb-3">
+                    <a href="#security-alerts-list"
+                       class="btn btn-outline-danger w-100"
+                       id="review-alerts">
+                        <i class="fas fa-bell me-1"></i> Review Alerts
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FOOTER STATUS -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between
+                align-items-sm-center gap-2 py-2 small muted-text">
+        <span>
+            <i class="fas fa-shield-alt me-1"></i>
+            GateKeeper AI · Guard Operations
+        </span>
+
+        <span>
+            <i class="fas fa-sync-alt me-1"></i>
+            Last UI refresh: <span id="last-ui-refresh">Not refreshed yet</span>
+        </span>
+    </div>
+
+</div>
+
+<!-- OPTIONAL QUICK ACTION MODAL -->
+<div class="modal fade" id="guardActionModal" tabindex="-1"
+     aria-labelledby="guardActionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="guardActionModalLabel">
+                    Gate Operation
+                </h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="action-icon flex-shrink-0">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    <div>
+                        <p class="fw-semibold mb-1" id="guard-action-message">
+                            This action is a UI placeholder.
+                        </p>
+                        <p class="small text-secondary mb-0">
+                            Connect this action to the appropriate Flask route
+                            to perform the real operation. No entry, exit,
+                            scan, or authorization is performed by this template.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    const dashboard = document.querySelector(".guard-dashboard");
+
+    if (!dashboard) return;
+
+    const $ = (id) => document.getElementById(id);
+
+    function updateClock() {
+        const now = new Date();
+        const clock = $("camera-clock");
+
+        if (clock) {
+            clock.textContent = now.toLocaleTimeString();
+        }
+    }
+
+    function updateRefreshTime() {
+        const now = new Date();
+        const label = $("last-ui-refresh");
+
+        if (label) {
+            label.textContent = now.toLocaleTimeString();
+        }
+    }
+
+    function refreshUI() {
+        updateClock();
+        updateRefreshTime();
+
+        const status = $("activity-refresh-status");
+
+        if (status) {
+            status.textContent =
+                "UI refreshed at " + new Date().toLocaleTimeString() +
+                ". Server data has not been reloaded.";
+        }
+
+        dashboard.dispatchEvent(new CustomEvent("guard:ui-refresh", {
+            detail: {
+                timestamp: new Date().toISOString()
+            }
+        }));
+    }
+
+    const refreshButton = $("refresh-verification");
+
+    if (refreshButton) {
+        refreshButton.addEventListener("click", function () {
+            refreshUI();
+
+            const icon = this.querySelector("i");
+
+            if (icon) {
+                icon.classList.add("fa-spin");
+                window.setTimeout(function () {
+                    icon.classList.remove("fa-spin");
+                }, 500);
+            }
+        });
+    }
+
+    const refreshActivityButton = $("refresh-activity");
+
+    if (refreshActivityButton) {
+        refreshActivityButton.addEventListener("click", function () {
+            refreshUI();
+        });
+    }
+
+    const clearButton = $("clear-verification");
+
+    if (clearButton) {
+        clearButton.addEventListener("click", function () {
+            const vehicle = $("detected-vehicle");
+            const method = $("verification-method");
+            const time = $("verification-time");
+            const result = $("verification-result");
+            const decision = $("decision-display");
+
+            if (vehicle) vehicle.textContent = "Not detected";
+            if (method) method.textContent = "ANPR / OCR";
+            if (time) time.textContent = "--:--:--";
+            if (result) result.textContent = "Awaiting verification";
+
+            if (decision) {
+                decision.className = "decision-box decision-pending";
+                decision.innerHTML =
+                    '<i class="fas fa-hourglass-half me-2"></i>PENDING';
+            }
+
+            refreshUI();
+        });
+    }
+
+    /*
+     * UI refresh placeholder only.
+     *
+     * A real live dashboard should fetch updated values from a Flask
+     * endpoint and update the page using the returned JSON.
+     *
+     * Example integration event:
+     *
+     * dashboard.addEventListener("guard:ui-refresh", async function () {
+     *     const response = await fetch("/guard/api/dashboard");
+     *     if (!response.ok) return;
+     *     const data = await response.json();
+     *     // Update statistics, activity, alerts and verification fields.
+     * });
+     *
+     * Do not treat the refresh timer as actual camera or security monitoring.
+     */
+
+    const ACTION_MESSAGES = {
+        "scan-qr": {
+            title: "Scan QR",
+            message: "QR scanning interface is ready to be connected to your Flask QR verification route."
+        },
+        "vehicle-check": {
+            title: "Vehicle Check",
+            message: "Vehicle verification interface is ready to be connected to your vehicle lookup and ANPR/OCR routes."
+        },
+        "record-entry": {
+            title: "Record Entry",
+            message: "Connect this operation to your Flask entry-recording route before using it for real gate movements."
+        },
+        "record-exit": {
+            title: "Record Exit",
+            message: "Connect this operation to your Flask exit-recording route before using it for real gate movements."
+        },
+        "view-alerts": {
+            title: "Security Alerts",
+            message: "Review the security alerts displayed on this dashboard."
+        }
+    };
+
+    const actionModalElement = $("guardActionModal");
+    const actionMessage = $("guard-action-message");
+    const actionTitle = $("guardActionModalLabel");
+
+    dashboard.querySelectorAll(".guard-action").forEach(function (button) {
+        button.addEventListener("click", function (event) {
+            event.preventDefault();
+
+            const action = this.dataset.action;
+            const item = ACTION_MESSAGES[action];
+
+            if (!item) return;
+
+            if (action === "view-alerts") {
+                const alerts = $("security-alerts-list");
+
+                if (alerts) {
+                    alerts.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
+                }
+
+                return;
+            }
+
+            if (actionTitle) actionTitle.textContent = item.title;
+            if (actionMessage) actionMessage.textContent = item.message;
+
+            /*
+             * The modal is optional. If Bootstrap's JavaScript is not
+             * loaded in base.html, show a browser alert instead.
+             */
+            if (window.bootstrap && actionModalElement) {
+                window.bootstrap.Modal
+                    .getOrCreateInstance(actionModalElement)
+                    .show();
+            } else {
+                window.alert(item.title + "\n\n" + item.message);
+            }
+        });
+    });
+
+    const reviewAlerts = $("review-alerts");
+
+    if (reviewAlerts) {
+        reviewAlerts.addEventListener("click", function (event) {
+            event.preventDefault();
+
+            const alerts = $("security-alerts-list");
+
+            if (alerts) {
+                alerts.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+            }
+        });
+    }
+
+    /*
+     * Safe visual refresh every 15 seconds.
+     * This updates the clock and UI timestamp only; it does not fetch
+     * server data, trigger OCR, scan QR codes, or authorize vehicles.
+     */
+    updateClock();
+    updateRefreshTime();
+
+    window.setInterval(updateClock, 1000);
+    window.setInterval(refreshUI, 15000);
+
+})();
+</script>
+{% endblock %}

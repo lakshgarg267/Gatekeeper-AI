@@ -1,0 +1,1061 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1628">
+    <meta name="description" content="GateKeeper AI - Secure Login Portal">
+
+    <title>Secure Login | GateKeeper AI</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --navy: #0b1628;
+            --navy-light: #142640;
+            --cyan: #00c8e8;
+            --blue: #087fbd;
+            --text: #24354b;
+            --muted: #8290a3;
+            --border: #dce5ef;
+            --transition: 0.25s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            min-height: 100%;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: #f5f8fc;
+            color: var(--text);
+        }
+
+        .login-wrapper {
+            display: flex;
+            min-height: 100vh;
+            min-height: 100dvh;
+            width: 100%;
+        }
+
+        /* Left Branding Panel */
+
+        .branding-panel {
+            width: 52%;
+            background:
+                radial-gradient(circle at 70% 40%, rgba(0, 200, 232, 0.12), transparent 45%),
+                linear-gradient(145deg, #0b1628, #102b48 70%, #0c1c32);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 45px 55px;
+        }
+
+        .branding-panel::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,200,232,0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,200,232,0.035) 1px, transparent 1px);
+            background-size: 45px 45px;
+            pointer-events: none;
+        }
+
+        .branding-panel::after {
+            content: "";
+            position: absolute;
+            width: 420px;
+            height: 420px;
+            border: 1px solid rgba(0,200,232,0.09);
+            border-radius: 50%;
+            right: -180px;
+            bottom: -180px;
+            box-shadow:
+                0 0 0 65px rgba(0,200,232,0.025),
+                0 0 0 130px rgba(0,200,232,0.02);
+            pointer-events: none;
+        }
+
+        .brand-header {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .brand-logo {
+            width: 49px;
+            height: 49px;
+            border-radius: 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 23px;
+            background: linear-gradient(135deg, #087fbd, #00c8e8);
+            box-shadow: 0 5px 25px rgba(0,200,232,0.2);
+        }
+
+        .brand-name {
+            font-size: 23px;
+            font-weight: 800;
+            letter-spacing: -0.7px;
+            margin: 0;
+        }
+
+        .brand-name span {
+            color: var(--cyan);
+        }
+
+        .brand-caption {
+            color: #8ca9c1;
+            font-size: 10px;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+            margin-top: 3px;
+        }
+
+        .branding-content {
+            position: relative;
+            z-index: 2;
+            max-width: 540px;
+            margin: auto 0;
+            padding: 50px 0;
+        }
+
+        .security-visual {
+            position: relative;
+            width: 225px;
+            height: 225px;
+            margin: 0 auto 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .security-ring {
+            position: absolute;
+            border: 1px solid rgba(0,200,232,0.2);
+            border-radius: 50%;
+            animation: rotateRing 25s linear infinite;
+        }
+
+        .security-ring.outer {
+            width: 225px;
+            height: 225px;
+            border-style: dashed;
+        }
+
+        .security-ring.middle {
+            width: 180px;
+            height: 180px;
+            border-color: rgba(0,200,232,0.3);
+            animation-direction: reverse;
+        }
+
+        .security-ring.inner {
+            width: 135px;
+            height: 135px;
+            background: rgba(0,200,232,0.045);
+            border-color: rgba(0,200,232,0.2);
+        }
+
+        .security-shield {
+            position: relative;
+            z-index: 3;
+            font-size: 75px;
+            color: var(--cyan);
+            filter: drop-shadow(0 0 25px rgba(0,200,232,0.3));
+            animation: floatShield 4s ease-in-out infinite;
+        }
+
+        .security-point {
+            position: absolute;
+            width: 9px;
+            height: 9px;
+            background: var(--cyan);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--cyan);
+        }
+
+        .security-point.one {
+            top: 20px;
+            left: 40px;
+        }
+
+        .security-point.two {
+            right: 8px;
+            top: 100px;
+        }
+
+        .security-point.three {
+            bottom: 25px;
+            left: 35px;
+        }
+
+        .branding-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 14px;
+            border: 1px solid rgba(0,200,232,0.2);
+            background: rgba(0,200,232,0.065);
+            border-radius: 25px;
+            color: #8ce8f6;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+        }
+
+        .branding-title {
+            font-size: clamp(28px, 3.2vw, 44px);
+            font-weight: 800;
+            line-height: 1.25;
+            letter-spacing: -1.2px;
+            margin-bottom: 20px;
+        }
+
+        .branding-title span {
+            color: var(--cyan);
+        }
+
+        .branding-description {
+            color: #a5b9cd;
+            font-size: 14px;
+            line-height: 1.9;
+            max-width: 440px;
+        }
+
+        .feature-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .feature-pill {
+            padding: 9px 13px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.055);
+            border: 1px solid rgba(255,255,255,0.08);
+            color: #d0dfeb;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .feature-pill i {
+            color: var(--cyan);
+            margin-right: 7px;
+        }
+
+        .branding-footer {
+            position: relative;
+            z-index: 2;
+            color: #7893ad;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .branding-footer .secure-text {
+            color: #78d8d4;
+        }
+
+        /* Right Login Panel */
+
+        .login-panel {
+            width: 48%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 50px 35px;
+            background: #f8fafc;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 425px;
+            animation: fadeUp 0.7s ease both;
+        }
+
+        .login-mobile-logo {
+            display: none;
+        }
+
+        .login-eyebrow {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.7px;
+            color: var(--blue);
+            text-transform: uppercase;
+            margin-bottom: 13px;
+        }
+
+        .login-title {
+            font-size: clamp(27px, 3vw, 34px);
+            font-weight: 800;
+            letter-spacing: -1px;
+            color: #182a42;
+            margin-bottom: 11px;
+        }
+
+        .login-subtitle {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 30px;
+        }
+
+        .login-card {
+            background: white;
+            border: 1px solid #e8edf4;
+            border-radius: 18px;
+            padding: 32px;
+            box-shadow: 0 15px 50px rgba(18,40,70,0.055);
+        }
+
+        .form-label {
+            color: #31435a;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 9px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #92a2b5;
+            font-size: 15px;
+            pointer-events: none;
+        }
+
+        .login-input {
+            width: 100%;
+            height: 50px;
+            border: 1px solid var(--border);
+            background: #fbfcfe;
+            border-radius: 10px;
+            padding: 0 45px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #263b53;
+            outline: none;
+            transition: all var(--transition);
+        }
+
+        .login-input::placeholder {
+            color: #a0adbc;
+            font-weight: 400;
+        }
+
+        .login-input:focus {
+            background: white;
+            border-color: #12a8d6;
+            box-shadow: 0 0 0 4px rgba(0,170,220,0.09);
+        }
+
+        .login-input:focus + .password-toggle {
+            color: var(--blue);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: 0;
+            color: #91a1b4;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        .password-toggle:hover {
+            color: var(--blue);
+            background: #eef8fd;
+        }
+
+        .form-check-input {
+            width: 16px;
+            height: 16px;
+            border-color: #cbd6e3;
+            cursor: pointer;
+        }
+
+        .form-check-input:checked {
+            background-color: var(--blue);
+            border-color: var(--blue);
+        }
+
+        .form-check-label {
+            color: #66788d;
+            font-size: 12px;
+            cursor: pointer;
+            padding-left: 3px;
+        }
+
+        .login-button {
+            width: 100%;
+            height: 51px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(110deg, #087fbd, #00a7cf);
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 7px 18px rgba(0,140,190,0.2);
+            transition: all var(--transition);
+        }
+
+        .login-button:hover {
+            background: linear-gradient(110deg, #066da4, #0095ba);
+            box-shadow: 0 9px 22px rgba(0,140,190,0.27);
+            transform: translateY(-2px);
+        }
+
+        .login-button:active {
+            transform: translateY(0);
+        }
+
+        .login-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.75;
+            transform: none;
+        }
+
+        .login-security-note {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            color: #8b9aad;
+            font-size: 11px;
+            margin-top: 23px;
+            text-align: center;
+        }
+
+        .login-security-note i {
+            color: #28b99c;
+        }
+
+        .login-footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 11px;
+            color: #9aa7b6;
+            line-height: 1.8;
+        }
+
+        /* Flash Messages */
+
+        .flash-messages {
+            margin-bottom: 22px;
+        }
+
+        .flash-messages .alert {
+            font-size: 12px;
+            border-radius: 10px;
+            padding: 12px 14px;
+            border-left-width: 4px;
+        }
+
+        /* Animations */
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes floatShield {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes rotateRing {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Tablet */
+
+        @media (max-width: 1100px) {
+            .branding-panel {
+                width: 46%;
+                padding: 35px;
+            }
+
+            .login-panel {
+                width: 54%;
+                padding: 35px 25px;
+            }
+
+            .branding-title {
+                font-size: 30px;
+            }
+
+            .security-visual {
+                transform: scale(0.85);
+                margin-bottom: 20px;
+            }
+
+            .feature-list {
+                gap: 8px;
+            }
+        }
+
+        /* Mobile */
+
+        @media (max-width: 767.98px) {
+            .login-wrapper {
+                flex-direction: column;
+            }
+
+            .branding-panel {
+                display: none;
+            }
+
+            .login-panel {
+                width: 100%;
+                min-height: 100vh;
+                min-height: 100dvh;
+                padding: 30px 20px;
+            }
+
+            .login-container {
+                max-width: 430px;
+            }
+
+            .login-mobile-logo {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 12px;
+                margin-bottom: 43px;
+            }
+
+            .login-mobile-logo .brand-name {
+                color: #152b45;
+            }
+
+            .login-eyebrow {
+                text-align: center;
+            }
+
+            .login-title {
+                text-align: center;
+                font-size: 29px;
+            }
+
+            .login-subtitle {
+                text-align: center;
+            }
+
+            .login-card {
+                padding: 25px 22px;
+            }
+        }
+
+        @media (max-width: 375px) {
+            .login-panel {
+                padding: 22px 13px;
+            }
+
+            .login-card {
+                padding: 22px 16px;
+            }
+
+            .login-title {
+                font-size: 25px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="login-wrapper">
+
+    <!-- Left: Security Branding -->
+    <section class="branding-panel" aria-label="GateKeeper AI information">
+
+        <div class="brand-header">
+
+            <div class="brand-logo">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+
+            <div>
+                <h1 class="brand-name">
+                    GateKeeper <span>AI</span>
+                </h1>
+                <div class="brand-caption">
+                    INTELLIGENT SECURITY PLATFORM
+                </div>
+            </div>
+
+        </div>
+
+        <div class="branding-content">
+
+            <!-- Animated Security Graphic -->
+            <div class="security-visual" aria-hidden="true">
+
+                <div class="security-ring outer"></div>
+                <div class="security-ring middle"></div>
+                <div class="security-ring inner"></div>
+
+                <i class="fa-solid fa-shield-halved security-shield"></i>
+
+                <span class="security-point one"></span>
+                <span class="security-point two"></span>
+                <span class="security-point three"></span>
+
+            </div>
+
+            <div class="branding-label">
+                <i class="fa-solid fa-shield"></i>
+                SMART SECURITY MANAGEMENT
+            </div>
+
+            <h2 class="branding-title">
+                Smarter Gates.<br>
+                <span>Stronger Security.</span>
+            </h2>
+
+            <p class="branding-description">
+                AI-Powered Smart Gate Management &amp; Security.
+                Streamline visitor access, vehicle verification,
+                digital gate passes, and real-time entry monitoring
+                through one intelligent platform.
+            </p>
+
+            <div class="feature-list">
+
+                <div class="feature-pill">
+                    <i class="fa-solid fa-qrcode"></i>
+                    QR Verification
+                </div>
+
+                <div class="feature-pill">
+                    <i class="fa-solid fa-car"></i>
+                    AI Vehicle Recognition
+                </div>
+
+                <div class="feature-pill">
+                    <i class="fa-solid fa-user-shield"></i>
+                    Access Management
+                </div>
+
+                <div class="feature-pill">
+                    <i class="fa-solid fa-chart-line"></i>
+                    Security Analytics
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="branding-footer">
+
+            <span>
+                &copy; {{ current_year|default(2026) }} GateKeeper AI
+            </span>
+
+            <span class="secure-text">
+                <i class="fa-solid fa-lock me-1"></i>
+                Authorized Access Only
+            </span>
+
+        </div>
+
+    </section>
+
+    <!-- Right: Login Form -->
+    <main class="login-panel">
+
+        <div class="login-container">
+
+            <!-- Mobile Branding -->
+            <div class="login-mobile-logo">
+
+                <div class="brand-logo">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+
+                <div>
+                    <h2 class="brand-name">
+                        GateKeeper <span>AI</span>
+                    </h2>
+                    <div class="brand-caption">
+                        SMART SECURITY PLATFORM
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="login-eyebrow">
+                <i class="fa-solid fa-lock me-1"></i>
+                Secure Access Portal
+            </div>
+
+            <h2 class="login-title">Welcome Back</h2>
+
+            <p class="login-subtitle">
+                Sign in to your GateKeeper AI account to access
+                your security management dashboard.
+            </p>
+
+            <!-- Flask Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+
+                {% if messages %}
+
+                    <div class="flash-messages" aria-live="polite">
+
+                        {% for category, message in messages %}
+
+                            {% set alert_type = {
+                                'success': 'success',
+                                'error': 'danger',
+                                'danger': 'danger',
+                                'warning': 'warning',
+                                'info': 'info',
+                                'message': 'info'
+                            }.get(category, 'info') %}
+
+                            <div
+                                class="alert alert-{{ alert_type }} alert-dismissible fade show"
+                                role="alert"
+                            >
+
+                                {% if alert_type == 'success' %}
+                                    <i class="fa-solid fa-circle-check me-2"></i>
+                                {% elif alert_type == 'danger' %}
+                                    <i class="fa-solid fa-circle-exclamation me-2"></i>
+                                {% elif alert_type == 'warning' %}
+                                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                                {% else %}
+                                    <i class="fa-solid fa-circle-info me-2"></i>
+                                {% endif %}
+
+                                {{ message }}
+
+                                <button
+                                    type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="alert"
+                                    aria-label="Close"
+                                ></button>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% endif %}
+
+            {% endwith %}
+
+            <!-- Login Card -->
+            <div class="login-card">
+
+                <form
+                    id="loginForm"
+                    method="POST"
+                    action="{{ url_for('auth.login') }}"
+                >
+
+                    <!-- CSRF token, if provided by Flask-WTF -->
+                    {% if csrf_token is defined %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% endif %}
+
+                    <!-- Email -->
+                    <div class="mb-4">
+
+                        <label for="email" class="form-label">
+                            Email Address
+                        </label>
+
+                        <div class="input-wrapper">
+
+                            <i class="fa-regular fa-envelope input-icon"></i>
+
+                            <input
+                                type="email"
+                                class="login-input"
+                                id="email"
+                                name="email"
+                                placeholder="Enter your email address"
+                                autocomplete="username"
+                                inputmode="email"
+                                maxlength="254"
+                                required
+                                autofocus
+                            >
+
+                        </div>
+
+                    </div>
+
+                    <!-- Password -->
+                    <div class="mb-3">
+
+                        <label for="password" class="form-label">
+                            Password
+                        </label>
+
+                        <div class="input-wrapper">
+
+                            <i class="fa-solid fa-lock input-icon"></i>
+
+                            <input
+                                type="password"
+                                class="login-input"
+                                id="password"
+                                name="password"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                id="togglePassword"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                                aria-controls="password"
+                                title="Show password"
+                            >
+                                <i class="fa-regular fa-eye" id="passwordIcon"></i>
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Remember Me -->
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+
+                        <div class="form-check">
+
+                            <input
+                                class="form-check-input"
+                                type="checkbox"
+                                name="remember"
+                                id="remember"
+                                value="on"
+                            >
+
+                            <label class="form-check-label" for="remember">
+                                Remember me
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Submit -->
+                    <button
+                        type="submit"
+                        class="login-button"
+                        id="loginButton"
+                    >
+
+                        <span id="loginButtonText">
+                            Sign In Securely
+                        </span>
+
+                        <i
+                            class="fa-solid fa-arrow-right-to-bracket"
+                            id="loginButtonIcon"
+                        ></i>
+
+                    </button>
+
+                </form>
+
+                <div class="login-security-note">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    Restricted to authorized administrators and guards
+                </div>
+
+            </div>
+
+            <div class="login-footer">
+                GateKeeper AI &bull; Smart Gate Management System
+                <div class="mt-1">
+                    &copy; {{ current_year|default(2026) }} All Rights Reserved.
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const passwordInput = document.getElementById("password");
+        const togglePassword = document.getElementById("togglePassword");
+        const passwordIcon = document.getElementById("passwordIcon");
+
+        const loginForm = document.getElementById("loginForm");
+        const loginButton = document.getElementById("loginButton");
+        const loginButtonText = document.getElementById("loginButtonText");
+        const loginButtonIcon = document.getElementById("loginButtonIcon");
+
+        // Show / Hide Password
+        togglePassword.addEventListener("click", function () {
+
+            const isHidden = passwordInput.type === "password";
+
+            passwordInput.type = isHidden ? "text" : "password";
+
+            passwordIcon.classList.toggle("fa-eye", !isHidden);
+            passwordIcon.classList.toggle("fa-eye-slash", isHidden);
+
+            const label = isHidden ? "Hide password" : "Show password";
+
+            togglePassword.setAttribute("aria-label", label);
+            togglePassword.setAttribute("title", label);
+            togglePassword.setAttribute("aria-pressed", String(isHidden));
+
+        });
+
+        // Prevent accidental duplicate form submissions
+        loginForm.addEventListener("submit", function (event) {
+
+            if (!loginForm.checkValidity()) {
+                return;
+            }
+
+            if (loginForm.dataset.submitting === "true") {
+                event.preventDefault();
+                return;
+            }
+
+            loginForm.dataset.submitting = "true";
+
+            loginButtonText.textContent = "Signing In...";
+
+            loginButtonIcon.className =
+                "fa-solid fa-circle-notch fa-spin";
+
+            loginButton.setAttribute("aria-busy", "true");
+
+            // Do not disable the button before form submission,
+            // because the browser must still submit form fields.
+            loginButton.style.pointerEvents = "none";
+
+        });
+
+        // Restore the button if the page is restored from browser cache.
+        window.addEventListener("pageshow", function () {
+
+            loginForm.dataset.submitting = "false";
+
+            loginButtonText.textContent = "Sign In Securely";
+
+            loginButtonIcon.className =
+                "fa-solid fa-arrow-right-to-bracket";
+
+            loginButton.removeAttribute("aria-busy");
+            loginButton.style.pointerEvents = "";
+
+        });
+
+        // Dismiss flash messages after six seconds.
+        document.querySelectorAll(".flash-messages .alert").forEach(
+            function (alertElement) {
+
+                window.setTimeout(function () {
+
+                    if (
+                        alertElement.isConnected &&
+                        window.bootstrap &&
+                        bootstrap.Alert
+                    ) {
+                        bootstrap.Alert.getOrCreateInstance(
+                            alertElement
+                        ).close();
+                    }
+
+                }, 6000);
+
+            }
+        );
+
+    });
+</script>
+
+</body>
+</html>

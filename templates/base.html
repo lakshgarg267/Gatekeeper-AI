@@ -1,0 +1,1073 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101b2e">
+    <meta name="description" content="GateKeeper AI - Smart Gate Management System">
+
+    <title>{% block title %}Dashboard{% endblock %} | GateKeeper AI</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Application Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        :root {
+            --sidebar-bg: #101b2e;
+            --sidebar-hover: #1c304b;
+            --sidebar-active: #153e62;
+            --primary: #087fbd;
+            --accent: #00c8e8;
+            --content-bg: #f3f6fb;
+            --text-main: #23344c;
+            --text-muted: #758398;
+            --border-color: #e5eaf1;
+            --sidebar-width: 265px;
+            --topbar-height: 76px;
+            --transition: 0.25s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: var(--content-bg);
+            color: var(--text-main);
+            font-size: 14px;
+            overflow-x: hidden;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        /* Sidebar */
+
+        .gk-sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background: var(--sidebar-bg);
+            color: #fff;
+            z-index: 1050;
+            display: flex;
+            flex-direction: column;
+            transition: transform var(--transition);
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 25px 21px;
+            min-height: 90px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .brand-icon {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 13px;
+            background: linear-gradient(135deg, #087fbd, #00c8e8);
+            color: white;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin: 0;
+        }
+
+        .brand-title span {
+            color: var(--accent);
+        }
+
+        .brand-subtitle {
+            color: #92a5bd;
+            font-size: 10px;
+            margin-top: 3px;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px 12px;
+            scrollbar-width: thin;
+            scrollbar-color: #30445d transparent;
+        }
+
+        .sidebar-section {
+            color: #8295ac;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 15px 14px 9px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 12px 15px;
+            margin: 3px 0;
+            border-radius: 9px;
+            color: #b8c8d9;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+        }
+
+        .sidebar-link i {
+            width: 19px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-link:hover {
+            background: var(--sidebar-hover);
+            color: white;
+            transform: translateX(2px);
+        }
+
+        .sidebar-link.active {
+            background: var(--sidebar-active);
+            color: #fff;
+            box-shadow: inset 3px 0 0 var(--accent);
+        }
+
+        .sidebar-link.active i {
+            color: var(--accent);
+        }
+
+        .sidebar-footer {
+            padding: 15px 12px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .logout-link {
+            color: #ff9b9b;
+        }
+
+        .logout-link:hover {
+            background: rgba(255, 70, 70, 0.12);
+            color: #ffb0b0;
+        }
+
+        .sidebar-status {
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background: rgba(0, 200, 232, 0.07);
+            border: 1px solid rgba(0, 200, 232, 0.13);
+            border-radius: 10px;
+            color: #b5d2df;
+            font-size: 11px;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #24d5a2;
+            border-radius: 50%;
+            margin-right: 7px;
+            box-shadow: 0 0 8px rgba(36,213,162,0.5);
+        }
+
+        /* Main layout */
+
+        .gk-main {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: margin-left var(--transition);
+        }
+
+        .gk-topbar {
+            min-height: var(--topbar-height);
+            background: white;
+            border-bottom: 1px solid var(--border-color);
+            padding: 14px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-width: 0;
+        }
+
+        .page-heading {
+            font-size: 21px;
+            font-weight: 700;
+            margin: 0;
+            color: #1c2c44;
+        }
+
+        .page-description {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin: 5px 0 0;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .icon-button {
+            position: relative;
+            background: #f1f5fa;
+            color: #536780;
+            border: 0;
+            width: 39px;
+            height: 39px;
+            border-radius: 11px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background var(--transition);
+        }
+
+        .icon-button:hover {
+            background: #e4f3fb;
+            color: var(--primary);
+        }
+
+        .notification-dot {
+            position: absolute;
+            top: 7px;
+            right: 8px;
+            width: 7px;
+            height: 7px;
+            background: #f65b66;
+            border-radius: 50%;
+            border: 1px solid white;
+        }
+
+        .profile-button {
+            border: none;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 0;
+            color: inherit;
+            text-align: left;
+        }
+
+        .profile-avatar {
+            width: 41px;
+            height: 41px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #087fbd, #00b9d8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: 700;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .profile-name {
+            font-weight: 700;
+            font-size: 13px;
+            color: #25364e;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .profile-role {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: capitalize;
+            margin-top: 3px;
+        }
+
+        .gk-content {
+            padding: 28px 30px;
+            flex: 1;
+            width: 100%;
+            min-width: 0;
+        }
+
+        /* Reusable dashboard components */
+
+        .gk-card {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            box-shadow: 0 3px 15px rgba(23, 43, 77, 0.035);
+            padding: 22px;
+            margin-bottom: 20px;
+        }
+
+        .gk-card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #26364d;
+            margin-bottom: 17px;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 23px;
+            height: 100%;
+            box-shadow: 0 3px 14px rgba(0,0,0,0.025);
+            transition: transform var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 13px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 21px;
+            background: #e7f5fc;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 27px;
+            font-weight: 800;
+            color: #203149;
+        }
+
+        .btn-gk-primary {
+            background: linear-gradient(135deg, #087fbd, #009ecb);
+            color: #fff;
+            border: none;
+            border-radius: 9px;
+            padding: 10px 18px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .btn-gk-primary:hover {
+            background: #066fa5;
+            color: #fff;
+        }
+
+        .table {
+            vertical-align: middle;
+        }
+
+        .table thead th {
+            background: #f5f8fc;
+            color: #68788c;
+            font-size: 12px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-color);
+            padding: 14px;
+        }
+
+        .table tbody td {
+            padding: 14px;
+            font-size: 13px;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 9px;
+            border-color: #dce4ee;
+            padding: 10px 12px;
+            font-size: 13px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #16a1d0;
+            box-shadow: 0 0 0 3px rgba(0, 169, 220, 0.1);
+        }
+
+        /* Flash messages */
+
+        .flash-container {
+            margin-bottom: 20px;
+        }
+
+        .flash-container .alert {
+            border-radius: 11px;
+            border-left-width: 4px;
+            font-size: 13px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.025);
+        }
+
+        /* Footer */
+
+        .gk-footer {
+            padding: 18px 30px;
+            border-top: 1px solid var(--border-color);
+            background: white;
+            color: #8390a2;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        /* Mobile */
+
+        .mobile-toggle {
+            display: none;
+        }
+
+        .sidebar-close {
+            display: none;
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 18, 33, 0.65);
+            z-index: 1040;
+        }
+
+        @media (max-width: 991.98px) {
+            .gk-sidebar {
+                transform: translateX(-100%);
+            }
+
+            .gk-sidebar.show {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.show {
+                display: block;
+            }
+
+            .gk-main {
+                margin-left: 0;
+            }
+
+            .mobile-toggle,
+            .sidebar-close {
+                display: inline-flex;
+            }
+
+            .sidebar-close {
+                margin-left: auto;
+                border: 0;
+                background: rgba(255,255,255,0.08);
+                color: white;
+                width: 32px;
+                height: 32px;
+                border-radius: 8px;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .gk-topbar {
+                padding: 14px 20px;
+            }
+
+            .gk-content {
+                padding: 22px 20px;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .gk-topbar {
+                gap: 10px;
+                padding: 12px 14px;
+            }
+
+            .page-heading {
+                font-size: 17px;
+            }
+
+            .page-description {
+                display: none;
+            }
+
+            .topbar-right {
+                gap: 9px;
+            }
+
+            .profile-info,
+            .profile-chevron {
+                display: none;
+            }
+
+            .profile-avatar {
+                width: 37px;
+                height: 37px;
+            }
+
+            .gk-content {
+                padding: 18px 13px;
+            }
+
+            .gk-card {
+                padding: 16px;
+            }
+
+            .gk-footer {
+                padding: 15px 10px;
+                font-size: 11px;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+{% set endpoint = request.endpoint or '' %}
+{% set user_role = current_user.role|default('guard', true)|lower if current_user.is_authenticated else 'guest' %}
+{% set is_admin = user_role == 'admin' %}
+{% set is_guard = user_role == 'guard' %}
+
+{# Only render navigation links for registered Flask endpoints. #}
+{% set registered_endpoints = [] %}
+{% for rule in current_app.url_map.iter_rules() %}
+    {% if rule.endpoint not in registered_endpoints %}
+        {% set _ = registered_endpoints.append(rule.endpoint) %}
+    {% endif %}
+{% endfor %}
+
+{# Candidate endpoints can be adjusted as routes are implemented. #}
+{% set dashboard_endpoint = 'admin.dashboard' if is_admin else 'guard.dashboard' %}
+{% set visitors_endpoint = 'visitors.index' %}
+{% set vehicles_endpoint = 'vehicles.index' %}
+{% set passes_endpoint = 'passes.index' %}
+{% set blacklist_endpoint = 'admin.blacklist' %}
+{% set logs_endpoint = 'admin.logs' if is_admin else 'guard.logs' %}
+{% set reports_endpoint = 'reports.index' %}
+{% set alerts_endpoint = 'admin.alerts' if is_admin else 'guard.alerts' %}
+{% set settings_endpoint = 'admin.settings' if is_admin else 'guard.settings' %}
+
+<!-- Mobile Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- Sidebar -->
+<aside class="gk-sidebar" id="gkSidebar" aria-label="Main navigation">
+
+    <div class="sidebar-brand">
+        <div class="brand-icon">
+            <i class="fa-solid fa-shield-halved"></i>
+        </div>
+
+        <div>
+            <h2 class="brand-title">GateKeeper <span>AI</span></h2>
+            <div class="brand-subtitle">SMART SECURITY SYSTEM</div>
+        </div>
+
+        <button
+            type="button"
+            class="sidebar-close"
+            id="sidebarClose"
+            aria-label="Close sidebar"
+        >
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <div class="sidebar-scroll">
+
+        <div class="sidebar-section">Main Menu</div>
+
+        {% if dashboard_endpoint in registered_endpoints %}
+        <a href="{{ url_for(dashboard_endpoint) }}"
+           class="sidebar-link {% if endpoint == dashboard_endpoint %}active{% endif %}"
+           {% if endpoint == dashboard_endpoint %}aria-current="page"{% endif %}>
+            <i class="fa-solid fa-gauge-high"></i>
+            <span>Dashboard</span>
+        </a>
+        {% endif %}
+
+        <div class="sidebar-section">Gate Management</div>
+
+        {% if visitors_endpoint in registered_endpoints %}
+        <a href="{{ url_for(visitors_endpoint) }}"
+           class="sidebar-link {% if endpoint.startswith('visitors.') %}active{% endif %}">
+            <i class="fa-solid fa-users"></i>
+            <span>Visitors</span>
+        </a>
+        {% endif %}
+
+        {% if vehicles_endpoint in registered_endpoints %}
+        <a href="{{ url_for(vehicles_endpoint) }}"
+           class="sidebar-link {% if endpoint.startswith('vehicles.') %}active{% endif %}">
+            <i class="fa-solid fa-car-side"></i>
+            <span>Vehicles</span>
+        </a>
+        {% endif %}
+
+        {% if passes_endpoint in registered_endpoints %}
+        <a href="{{ url_for(passes_endpoint) }}"
+           class="sidebar-link {% if endpoint.startswith('passes.') %}active{% endif %}">
+            <i class="fa-solid fa-id-card"></i>
+            <span>Gate Passes</span>
+        </a>
+        {% endif %}
+
+        {% if is_guard %}
+            {% if 'guard.scan' in registered_endpoints %}
+            <a href="{{ url_for('guard.scan') }}"
+               class="sidebar-link {% if endpoint == 'guard.scan' %}active{% endif %}">
+                <i class="fa-solid fa-qrcode"></i>
+                <span>QR Verification</span>
+            </a>
+            {% endif %}
+
+            {% if 'guard.verify_vehicle' in registered_endpoints %}
+            <a href="{{ url_for('guard.verify_vehicle') }}"
+               class="sidebar-link {% if endpoint == 'guard.verify_vehicle' %}active{% endif %}">
+                <i class="fa-solid fa-camera"></i>
+                <span>Vehicle Verification</span>
+            </a>
+            {% endif %}
+        {% endif %}
+
+        <div class="sidebar-section">Security & Monitoring</div>
+
+        {% if is_admin and blacklist_endpoint in registered_endpoints %}
+        <a href="{{ url_for(blacklist_endpoint) }}"
+           class="sidebar-link {% if endpoint == blacklist_endpoint %}active{% endif %}">
+            <i class="fa-solid fa-ban"></i>
+            <span>Blacklist</span>
+        </a>
+        {% endif %}
+
+        {% if logs_endpoint in registered_endpoints %}
+        <a href="{{ url_for(logs_endpoint) }}"
+           class="sidebar-link {% if endpoint == logs_endpoint %}active{% endif %}">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>Entry / Exit Logs</span>
+        </a>
+        {% endif %}
+
+        {% if is_admin and reports_endpoint in registered_endpoints %}
+        <a href="{{ url_for(reports_endpoint) }}"
+           class="sidebar-link {% if endpoint.startswith('reports.') %}active{% endif %}">
+            <i class="fa-solid fa-chart-column"></i>
+            <span>Reports & Analytics</span>
+        </a>
+        {% endif %}
+
+        {% if alerts_endpoint in registered_endpoints %}
+        <a href="{{ url_for(alerts_endpoint) }}"
+           class="sidebar-link {% if endpoint == alerts_endpoint %}active{% endif %}">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>Security Alerts</span>
+        </a>
+        {% endif %}
+
+        {% if is_admin %}
+        <div class="sidebar-section">Administration</div>
+
+            {% if 'admin.users' in registered_endpoints %}
+            <a href="{{ url_for('admin.users') }}"
+               class="sidebar-link {% if endpoint == 'admin.users' %}active{% endif %}">
+                <i class="fa-solid fa-user-shield"></i>
+                <span>User Management</span>
+            </a>
+            {% endif %}
+
+            {% if 'admin.guards' in registered_endpoints %}
+            <a href="{{ url_for('admin.guards') }}"
+               class="sidebar-link {% if endpoint == 'admin.guards' %}active{% endif %}">
+                <i class="fa-solid fa-user-lock"></i>
+                <span>Guard Management</span>
+            </a>
+            {% endif %}
+        {% endif %}
+
+        {% if settings_endpoint in registered_endpoints %}
+        <a href="{{ url_for(settings_endpoint) }}"
+           class="sidebar-link {% if endpoint == settings_endpoint %}active{% endif %}">
+            <i class="fa-solid fa-gear"></i>
+            <span>Settings</span>
+        </a>
+        {% endif %}
+
+    </div>
+
+    <div class="sidebar-footer">
+
+        <div class="sidebar-status">
+            <span class="status-dot"></span>
+            GateKeeper Interface Active
+        </div>
+
+        <a href="{{ url_for('auth.logout') }}" class="sidebar-link logout-link">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Logout</span>
+        </a>
+
+    </div>
+
+</aside>
+
+<!-- Main Application -->
+<div class="gk-main">
+
+    <!-- Top Navigation -->
+    <header class="gk-topbar">
+
+        <div class="topbar-left">
+
+            <button
+                type="button"
+                class="icon-button mobile-toggle"
+                id="sidebarToggle"
+                aria-label="Open sidebar"
+                aria-controls="gkSidebar"
+                aria-expanded="false"
+            >
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <div>
+                <h1 class="page-heading">
+                    {% block page_title %}Dashboard{% endblock %}
+                </h1>
+
+                <p class="page-description">
+                    {% block page_subtitle %}
+                    Smart Gate Management & Security Monitoring
+                    {% endblock %}
+                </p>
+            </div>
+
+        </div>
+
+        <div class="topbar-right">
+
+            <!-- Notifications -->
+            <div class="dropdown">
+
+                <button
+                    type="button"
+                    class="icon-button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    aria-label="Notifications"
+                    title="Notifications"
+                >
+                    <i class="fa-regular fa-bell"></i>
+
+                    {% if unread_alert_count is defined and unread_alert_count|int > 0 %}
+                    <span class="notification-dot"></span>
+                    {% endif %}
+                </button>
+
+                <div class="dropdown-menu dropdown-menu-end shadow-sm border-0 p-3"
+                     style="width: min(310px, 90vw);">
+
+                    <div class="fw-bold mb-2">
+                        <i class="fa-solid fa-bell text-primary me-2"></i>
+                        Notifications
+                    </div>
+
+                    <hr class="my-2">
+
+                    {% if unread_alert_count is defined and unread_alert_count|int > 0 %}
+                        <p class="small text-muted mb-2">
+                            You have {{ unread_alert_count }} unread security alert(s).
+                        </p>
+                    {% else %}
+                        <p class="small text-muted mb-2">
+                            No new notifications.
+                        </p>
+                    {% endif %}
+
+                    {% if alerts_endpoint in registered_endpoints %}
+                    <a href="{{ url_for(alerts_endpoint) }}"
+                       class="btn btn-sm btn-outline-primary w-100">
+                        View Security Alerts
+                    </a>
+                    {% endif %}
+
+                </div>
+            </div>
+
+            <!-- User Profile -->
+            <div class="dropdown">
+
+                <button
+                    type="button"
+                    class="profile-button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    aria-label="User profile menu"
+                >
+
+                    <div class="profile-avatar">
+                        {% if current_user.is_authenticated %}
+                            {{ (current_user.name|default(current_user.id|string, true))[:1]|upper }}
+                        {% else %}
+                            <i class="fa-solid fa-user"></i>
+                        {% endif %}
+                    </div>
+
+                    <div class="profile-info">
+                        <div class="profile-name">
+                            {% if current_user.is_authenticated %}
+                                {{ current_user.name|default('User', true) }}
+                            {% else %}
+                                Guest
+                            {% endif %}
+                        </div>
+
+                        <div class="profile-role">
+                            {{ user_role|capitalize }}
+                        </div>
+                    </div>
+
+                    <i class="fa-solid fa-chevron-down text-muted small profile-chevron"></i>
+
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-3">
+
+                    <li>
+                        <h6 class="dropdown-header">
+                            Signed in as {{ user_role|capitalize }}
+                        </h6>
+                    </li>
+
+                    {% if settings_endpoint in registered_endpoints %}
+                    <li>
+                        <a class="dropdown-item py-2"
+                           href="{{ url_for(settings_endpoint) }}">
+                            <i class="fa-solid fa-gear me-2"></i>
+                            Settings
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    <li><hr class="dropdown-divider"></li>
+
+                    <li>
+                        <a class="dropdown-item py-2 text-danger"
+                           href="{{ url_for('auth.logout') }}">
+                            <i class="fa-solid fa-right-from-bracket me-2"></i>
+                            Logout
+                        </a>
+                    </li>
+
+                </ul>
+
+            </div>
+
+        </div>
+
+    </header>
+
+    <!-- Main Content -->
+    <main class="gk-content" id="mainContent">
+
+        <!-- Flask Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                <div class="flash-container" aria-live="polite">
+
+                    {% for category, message in messages %}
+
+                        {% set alert_type = {
+                            'success': 'success',
+                            'error': 'danger',
+                            'danger': 'danger',
+                            'warning': 'warning',
+                            'info': 'info',
+                            'message': 'info'
+                        }.get(category, 'info') %}
+
+                        <div
+                            class="alert alert-{{ alert_type }} alert-dismissible fade show"
+                            role="alert"
+                        >
+
+                            {% if alert_type == 'success' %}
+                                <i class="fa-solid fa-circle-check me-2"></i>
+                            {% elif alert_type == 'danger' %}
+                                <i class="fa-solid fa-circle-xmark me-2"></i>
+                            {% elif alert_type == 'warning' %}
+                                <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                            {% else %}
+                                <i class="fa-solid fa-circle-info me-2"></i>
+                            {% endif %}
+
+                            {{ message }}
+
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Close"
+                            ></button>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+        {% endwith %}
+
+        <!-- Page-Specific Content -->
+        {% block content %}{% endblock %}
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="gk-footer">
+        GateKeeper AI &bull; Smart Gate Management System
+    </footer>
+
+</div>
+
+<!-- Bootstrap JavaScript -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Sidebar & Interface JavaScript -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const sidebar = document.getElementById("gkSidebar");
+        const overlay = document.getElementById("sidebarOverlay");
+        const toggleButton = document.getElementById("sidebarToggle");
+        const closeButton = document.getElementById("sidebarClose");
+
+        function openSidebar() {
+            sidebar.classList.add("show");
+            overlay.classList.add("show");
+
+            document.body.style.overflow = "hidden";
+
+            toggleButton.setAttribute("aria-expanded", "true");
+        }
+
+        function closeSidebar() {
+            sidebar.classList.remove("show");
+            overlay.classList.remove("show");
+
+            document.body.style.overflow = "";
+
+            toggleButton.setAttribute("aria-expanded", "false");
+        }
+
+        if (toggleButton) {
+            toggleButton.addEventListener("click", function () {
+                if (sidebar.classList.contains("show")) {
+                    closeSidebar();
+                } else {
+                    openSidebar();
+                }
+            });
+        }
+
+        if (closeButton) {
+            closeButton.addEventListener("click", closeSidebar);
+        }
+
+        if (overlay) {
+            overlay.addEventListener("click", closeSidebar);
+        }
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+                closeSidebar();
+            }
+        });
+
+        window.addEventListener("resize", function () {
+            if (window.innerWidth >= 992) {
+                closeSidebar();
+            }
+        });
+
+        // Close mobile navigation after selecting a link.
+        document.querySelectorAll(".gk-sidebar .sidebar-link").forEach(
+            function (link) {
+                link.addEventListener("click", function () {
+                    if (window.innerWidth < 992) {
+                        closeSidebar();
+                    }
+                });
+            }
+        );
+
+        // Automatically dismiss flash messages.
+        document.querySelectorAll(".flash-container .alert").forEach(
+            function (alertElement) {
+
+                window.setTimeout(function () {
+                    if (
+                        alertElement.isConnected &&
+                        window.bootstrap &&
+                        bootstrap.Alert
+                    ) {
+                        bootstrap.Alert.getOrCreateInstance(
+                            alertElement
+                        ).close();
+                    }
+                }, 6000);
+
+            }
+        );
+
+    });
+</script>
+
+<!-- Page-Specific JavaScript -->
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

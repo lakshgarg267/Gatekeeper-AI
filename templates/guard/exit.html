@@ -1,0 +1,913 @@
+
+{% extends "base.html" %}
+
+{% block title %}Record Gate Exit | GateKeeper AI{% endblock %}
+
+{% block content %}
+<style>
+    .exit-page {
+        --exit-primary: #2563eb;
+        --exit-border: #e2e8f0;
+        --exit-muted: #64748b;
+        color: #1e293b;
+        padding-bottom: 28px;
+    }
+
+    .exit-page .page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+
+    .exit-page .page-title {
+        font-size: clamp(1.5rem, 3vw, 2rem);
+        font-weight: 800;
+        margin: 0 0 5px;
+    }
+
+    .exit-page .page-subtitle {
+        margin: 0;
+        color: var(--exit-muted);
+        font-size: .94rem;
+    }
+
+    .exit-page .panel {
+        background: #fff;
+        border: 1px solid var(--exit-border);
+        border-radius: 16px;
+        box-shadow: 0 5px 18px rgba(15, 23, 42, .045);
+        margin-bottom: 22px;
+        overflow: hidden;
+    }
+
+    .exit-page .panel-heading {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 17px 20px;
+        border-bottom: 1px solid #edf0f4;
+        font-size: 1rem;
+        font-weight: 750;
+    }
+
+    .exit-page .heading-icon {
+        width: 37px;
+        height: 37px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: #eff6ff;
+        color: var(--exit-primary);
+        flex-shrink: 0;
+    }
+
+    .exit-page .panel-body {
+        padding: 22px;
+    }
+
+    .exit-page .form-label {
+        font-size: .88rem;
+        font-weight: 650;
+        margin-bottom: 7px;
+        color: #334155;
+    }
+
+    .exit-page .form-control,
+    .exit-page .form-select {
+        min-height: 44px;
+        border: 1px solid #dbe2ea;
+        border-radius: 9px;
+        font-size: .93rem;
+    }
+
+    .exit-page .form-control:focus,
+    .exit-page .form-select:focus {
+        border-color: #60a5fa;
+        box-shadow: 0 0 0 .2rem rgba(37, 99, 235, .1);
+    }
+
+    .exit-page .search-btn {
+        min-height: 44px;
+        border-radius: 9px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .exit-page .search-hint {
+        font-size: .82rem;
+        color: var(--exit-muted);
+        margin-top: 12px;
+    }
+
+    .exit-page .security-warning {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        padding: 17px;
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        border-left: 5px solid #ea580c;
+        border-radius: 12px;
+        margin-bottom: 22px;
+    }
+
+    .exit-page .security-warning .warning-icon {
+        color: #c2410c;
+        font-size: 1.35rem;
+        margin-top: 2px;
+    }
+
+    .exit-page .security-warning h6 {
+        font-weight: 800;
+        color: #9a3412;
+        margin-bottom: 5px;
+    }
+
+    .exit-page .security-warning p {
+        color: #7c2d12;
+        font-size: .88rem;
+        margin: 0;
+        line-height: 1.55;
+    }
+
+    .exit-page .visit-card {
+        border: 1px solid var(--exit-border);
+        border-radius: 13px;
+        padding: 17px;
+        height: 100%;
+        background: #fff;
+    }
+
+    .exit-page .detail-label {
+        color: var(--exit-muted);
+        font-size: .78rem;
+        margin-bottom: 5px;
+    }
+
+    .exit-page .detail-value {
+        font-size: .96rem;
+        font-weight: 750;
+        overflow-wrap: anywhere;
+    }
+
+    .exit-page .detail-item {
+        padding: 14px 0;
+        border-bottom: 1px solid #edf0f4;
+    }
+
+    .exit-page .detail-item:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .exit-page .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 30px;
+        padding: 7px 11px;
+        font-size: .78rem;
+        font-weight: 750;
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .exit-page .status-active {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .exit-page .status-expired,
+    .exit-page .status-blocked {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .exit-page .method-option {
+        position: relative;
+        display: block;
+        height: 100%;
+        cursor: pointer;
+    }
+
+    .exit-page .method-option input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .exit-page .method-content {
+        height: 100%;
+        text-align: center;
+        border: 1px solid #dbe2ea;
+        border-radius: 12px;
+        padding: 16px 10px;
+        background: #fff;
+        transition: .2s ease;
+    }
+
+    .exit-page .method-content i {
+        display: block;
+        font-size: 1.4rem;
+        color: #64748b;
+        margin-bottom: 9px;
+    }
+
+    .exit-page .method-content strong {
+        display: block;
+        font-size: .92rem;
+    }
+
+    .exit-page .method-content small {
+        display: block;
+        margin-top: 4px;
+        font-size: .76rem;
+        color: var(--exit-muted);
+    }
+
+    .exit-page .method-option input:checked + .method-content {
+        background: #eff6ff;
+        border-color: var(--exit-primary);
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, .08);
+    }
+
+    .exit-page .method-option input:checked + .method-content i {
+        color: var(--exit-primary);
+    }
+
+    .exit-page .confirm-exit-btn {
+        width: 100%;
+        min-height: 54px;
+        border: 0;
+        border-radius: 11px;
+        background: #15803d;
+        color: #fff;
+        font-size: 1.05rem;
+        font-weight: 800;
+        transition: .2s ease;
+    }
+
+    .exit-page .confirm-exit-btn:hover {
+        background: #166534;
+        box-shadow: 0 6px 15px rgba(21, 128, 61, .18);
+    }
+
+    .exit-page .confirm-exit-btn:disabled {
+        cursor: not-allowed;
+        background: #94a3b8;
+        box-shadow: none;
+    }
+
+    .exit-page .result-panel {
+        text-align: center;
+        border: 1px dashed #cbd5e1;
+        background: #f8fafc;
+        border-radius: 14px;
+        padding: 23px 16px;
+        margin-top: 18px;
+    }
+
+    .exit-page .result-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        color: #64748b;
+        font-size: 1.45rem;
+        margin: 0 auto 12px;
+    }
+
+    .exit-page .result-panel h5 {
+        font-weight: 800;
+        margin-bottom: 7px;
+    }
+
+    .exit-page .result-panel p {
+        color: var(--exit-muted);
+        font-size: .87rem;
+        margin: 0;
+    }
+
+    .exit-page .table thead th {
+        background: #f8fafc;
+        color: #64748b;
+        text-transform: uppercase;
+        font-size: .72rem;
+        letter-spacing: .45px;
+        white-space: nowrap;
+        padding: 14px 16px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .exit-page .table tbody td {
+        padding: 15px 16px;
+        vertical-align: middle;
+        font-size: .87rem;
+    }
+
+    .exit-page .table-responsive {
+        overflow-x: auto;
+    }
+
+    .exit-page .empty-state {
+        text-align: center;
+        color: #64748b;
+        padding: 34px 15px !important;
+    }
+
+    .exit-page .empty-state i {
+        display: block;
+        font-size: 1.8rem;
+        margin-bottom: 9px;
+        color: #94a3b8;
+    }
+
+    .exit-page .required-star {
+        color: #dc2626;
+    }
+
+    @media (max-width: 576px) {
+        .exit-page .panel-body {
+            padding: 16px;
+        }
+
+        .exit-page .panel-heading {
+            padding: 15px 16px;
+        }
+
+        .exit-page .method-content {
+            padding: 14px 5px;
+        }
+
+        .exit-page .method-content strong {
+            font-size: .82rem;
+        }
+
+        .exit-page .method-content small {
+            font-size: .7rem;
+        }
+    }
+</style>
+
+<div class="exit-page">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                <i class="fas fa-sign-out-alt text-primary me-2"></i>
+                Record Gate Exit
+            </h1>
+            <p class="page-subtitle">
+                Find an active visit, verify the record, and register the exit.
+            </p>
+        </div>
+
+        <span class="status-pill">
+            <i class="fas fa-shield-alt"></i>
+            Guard Exit Control
+        </span>
+    </div>
+
+    {% set active_visit = active_entry | default(none, true) %}
+
+    <div class="security-warning" id="recordNotFoundWarning"
+         role="alert" {% if active_visit %}hidden{% endif %}>
+        <div class="warning-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div>
+            <h6>Security Warning: Active Record Not Found</h6>
+            <p id="recordWarningText">
+                No active visit record has been loaded. Search by vehicle number, visitor name,
+                or pass number before recording an exit. Do not approve an exit without verifying
+                the visitor and their entry record.
+            </p>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-heading">
+            <span class="heading-icon"><i class="fas fa-search"></i></span>
+            Search Active Entry
+        </div>
+
+        <div class="panel-body">
+            <form method="GET" action="#" id="searchEntryForm">
+                {# Connect this form to your active-entry search route during backend integration. #}
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-4 col-md-6">
+                        <label for="search_vehicle" class="form-label">Vehicle Number</label>
+                        <input type="text" class="form-control text-uppercase"
+                               id="search_vehicle" name="vehicle_number"
+                               value="{{ search_vehicle_number | default(request.args.get('vehicle_number', ''), true) }}"
+                               placeholder="e.g. UP14AB1234">
+                    </div>
+
+                    <div class="col-lg-4 col-md-6">
+                        <label for="search_visitor" class="form-label">Visitor Name</label>
+                        <input type="text" class="form-control"
+                               id="search_visitor" name="visitor_name"
+                               value="{{ search_visitor_name | default(request.args.get('visitor_name', ''), true) }}"
+                               placeholder="Enter visitor name">
+                    </div>
+
+                    <div class="col-lg-4 col-md-6">
+                        <label for="search_pass" class="form-label">Pass Number</label>
+                        <input type="text" class="form-control"
+                               id="search_pass" name="pass_number"
+                               value="{{ search_pass_number | default(request.args.get('pass_number', ''), true) }}"
+                               placeholder="Enter pass number">
+                    </div>
+
+                    <div class="col-12 d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary search-btn">
+                            <i class="fas fa-search me-2"></i>Search Active Entry
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary search-btn"
+                                id="clearSearchBtn">
+                            <i class="fas fa-eraser me-2"></i>Clear
+                        </button>
+                    </div>
+                </div>
+
+                <p class="search-hint mb-0">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Enter at least one identifier. Search submission requires a backend endpoint
+                    to retrieve active visits.
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-heading">
+            <span class="heading-icon"><i class="fas fa-id-card"></i></span>
+            Active Visit Details
+            <span class="ms-auto status-pill {% if active_visit and active_visit.get('pass_status', active_visit.get('status', 'Active')) | string | lower == 'active' %}status-active{% endif %}"
+                  id="activeVisitBadge">
+                <i class="fas fa-circle"></i>
+                <span id="activeVisitBadgeText">
+                    {{ active_visit.get('pass_status', active_visit.get('status', 'Active')) if active_visit else 'No Record' }}
+                </span>
+            </span>
+        </div>
+
+        <div class="panel-body">
+            <div id="noActiveVisitPlaceholder" {% if active_visit %}hidden{% endif %}>
+                <div class="text-center py-4">
+                    <div class="result-icon">
+                        <i class="fas fa-folder-open"></i>
+                    </div>
+                    <h5 class="fw-bold">No Visit Selected</h5>
+                    <p class="text-secondary small mb-0">
+                        Search for an active entry to display its verified details here.
+                    </p>
+                </div>
+            </div>
+
+            <div id="activeVisitDetails" {% if not active_visit %}hidden{% endif %}>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="visit-card">
+                            <div class="detail-item">
+                                <div class="detail-label">
+                                    <i class="fas fa-user me-1"></i>Visitor
+                                </div>
+                                <div class="detail-value" id="detailVisitor">
+                                    {{ active_visit.get('visitor_name', active_visit.get('name', '—')) if active_visit else '—' }}
+                                </div>
+                                {% if active_visit %}
+                                <div class="small text-secondary mt-1">
+                                    {{ active_visit.get('phone', 'Phone unavailable') or 'Phone unavailable' }}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-label">
+                                    <i class="fas fa-car me-1"></i>Vehicle
+                                </div>
+                                <div class="detail-value" id="detailVehicle">
+                                    {{ active_visit.get('vehicle_number', '—') if active_visit else '—' }}
+                                </div>
+                                {% if active_visit %}
+                                <div class="small text-secondary mt-1">
+                                    {{ active_visit.get('vehicle_type', 'Type unavailable') or 'Type unavailable' }}
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-label">
+                                    <i class="fas fa-ticket-alt me-1"></i>Pass Number
+                                </div>
+                                <div class="detail-value" id="detailPass">
+                                    {{ active_visit.get('pass_number', '—') if active_visit else '—' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="visit-card">
+                            <div class="detail-item">
+                                <div class="detail-label">
+                                    <i class="fas fa-clock me-1"></i>Entry Time
+                                </div>
+                                <div class="detail-value" id="detailEntryTime">
+                                    {{ active_visit.get('entry_time', active_visit.get('created_at', '—')) if active_visit else '—' }}
+                                </div>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-label">
+                                    <i class="fas fa-door-open me-1"></i>Entry Gate
+                                </div>
+                                <div class="detail-value" id="detailEntryGate">
+                                    {{ active_visit.get('gate_name', active_visit.get('gate', '—')) if active_visit else '—' }}
+                                </div>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-label">
+                                    <i class="fas fa-info-circle me-1"></i>Pass Status
+                                </div>
+                                <div class="detail-value" id="detailPassStatus">
+                                    {{ active_visit.get('pass_status', active_visit.get('status', 'Active')) if active_visit else '—' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST" action="#" id="exitForm">
+        {# Replace the placeholder action with your actual Flask exit-record endpoint. #}
+
+        <input type="hidden" name="entry_id" id="entry_id"
+               value="{{ active_visit.get('id', '') if active_visit else '' }}">
+        <input type="hidden" name="exit_record_id" id="exit_record_id" value="">
+
+        <div class="panel">
+            <div class="panel-heading">
+                <span class="heading-icon"><i class="fas fa-sign-out-alt"></i></span>
+                Exit Verification
+            </div>
+
+            <div class="panel-body">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="exit_gate_id" class="form-label">
+                            Exit Gate <span class="required-star text-danger">*</span>
+                        </label>
+
+                        <select class="form-select" id="exit_gate_id" name="exit_gate_id" required>
+                            {% set gates = available_gates | default([], true) %}
+                            {% if gates %}
+                                <option value="">Select exit gate</option>
+                                {% for gate in gates %}
+                                    {% if gate is mapping %}
+                                    <option value="{{ gate.get('id', '') }}"
+                                        {% if gate.get('id', '') | string == exit_gate_id | default('', true) | string %}selected{% endif %}>
+                                        {{ gate.get('name', 'Gate') }}
+                                    </option>
+                                    {% else %}
+                                    <option value="{{ gate }}"
+                                        {% if gate | string == exit_gate_id | default('', true) | string %}selected{% endif %}>
+                                        {{ gate }}
+                                    </option>
+                                    {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                <option value="main-gate"
+                                    {% if exit_gate_id | default('main-gate', true) == 'main-gate' %}selected{% endif %}>
+                                    {{ gate_name | default('Main Gate', true) }}
+                                </option>
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="exit_time" class="form-label">Exit Time</label>
+                        <input type="text" class="form-control" id="exit_time"
+                               value="{{ exit_time | default('Will be recorded on submission', true) }}"
+                               readonly>
+                        <small class="text-secondary">
+                            Final exit timestamp should be generated and validated by the server.
+                        </small>
+                    </div>
+                </div>
+
+                <div class="fw-bold mb-3">Verification Method</div>
+                <div class="row g-3 mb-4">
+                    <div class="col-4">
+                        <label class="method-option">
+                            <input type="radio" name="verification_method" value="QR"
+                                   {% if verification_method | default('Manual', true) == 'QR' %}checked{% endif %}>
+                            <span class="method-content">
+                                <i class="fas fa-qrcode"></i>
+                                <strong>QR Scan</strong>
+                                <small>Verify pass</small>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="col-4">
+                        <label class="method-option">
+                            <input type="radio" name="verification_method" value="Manual"
+                                   {% if verification_method | default('Manual', true) == 'Manual' %}checked{% endif %}>
+                            <span class="method-content">
+                                <i class="fas fa-keyboard"></i>
+                                <strong>Manual</strong>
+                                <small>Check details</small>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="col-4">
+                        <label class="method-option">
+                            <input type="radio" name="verification_method" value="ANPR"
+                                   {% if verification_method | default('Manual', true) == 'ANPR' %}checked{% endif %}>
+                            <span class="method-content">
+                                <i class="fas fa-car-side"></i>
+                                <strong>ANPR</strong>
+                                <small>Read plate</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="result-panel" id="exitResultPanel" aria-live="polite">
+                    <div class="result-icon" id="exitResultIcon">
+                        <i class="fas fa-hourglass-half"></i>
+                    </div>
+                    <h5 id="exitResultTitle">
+                        {{ exit_result_title | default('Exit Not Confirmed', true) }}
+                    </h5>
+                    <p id="exitResultMessage">
+                        {{ exit_result_message | default('Select an active visit and verify the details before confirming exit.', true) }}
+                    </p>
+                    <div class="mt-3">
+                        <span class="status-pill" id="exitResultBadge">
+                            <i class="fas fa-clock"></i>
+                            {{ exit_result | default('Pending', true) }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="confirm-exit-btn" id="confirmExitBtn"
+                            {% if not active_visit %}disabled{% endif %}>
+                        <i class="fas fa-check-circle me-2"></i>
+                        Confirm Exit
+                    </button>
+                    <p class="text-secondary small text-center mt-3 mb-0">
+                        <i class="fas fa-lock me-1"></i>
+                        Confirming exit should update the active visit record on the server.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="panel">
+        <div class="panel-heading justify-content-between flex-wrap">
+            <div class="d-flex align-items-center gap-2">
+                <span class="heading-icon"><i class="fas fa-history"></i></span>
+                Recent Exits
+            </div>
+            <span class="status-pill">
+                <i class="fas fa-list"></i>
+                {{ recent_exits | default([], true) | length }} records
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Visitor</th>
+                        <th>Vehicle Number</th>
+                        <th>Pass Number</th>
+                        <th>Exit Gate</th>
+                        <th>Entry Time</th>
+                        <th>Exit Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exit_record in recent_exits | default([], true) %}
+                    <tr>
+                        <td class="fw-semibold">
+                            {{ exit_record.get('visitor_name', exit_record.get('name', 'Unknown')) }}
+                        </td>
+                        <td>{{ exit_record.get('vehicle_number', '—') or '—' }}</td>
+                        <td>{{ exit_record.get('pass_number', '—') or '—' }}</td>
+                        <td>{{ exit_record.get('exit_gate_name', exit_record.get('exit_gate', '—')) }}</td>
+                        <td>{{ exit_record.get('entry_time', '—') or '—' }}</td>
+                        <td>{{ exit_record.get('exit_time', exit_record.get('created_at', '—')) or '—' }}</td>
+                        <td>
+                            {% set exit_status = exit_record.get('status', exit_record.get('exit_status', 'Completed')) %}
+                            {% if exit_status | string | lower in ['completed', 'exited', 'success', 'verified'] %}
+                                <span class="status-pill status-active">
+                                    <i class="fas fa-check-circle"></i>{{ exit_status }}
+                                </span>
+                            {% elif exit_status | string | lower in ['denied', 'rejected', 'blocked', 'failed'] %}
+                                <span class="status-pill status-blocked">
+                                    <i class="fas fa-ban"></i>{{ exit_status }}
+                                </span>
+                            {% else %}
+                                <span class="status-pill">
+                                    <i class="fas fa-clock"></i>{{ exit_status }}
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            <i class="fas fa-folder-open"></i>
+                            <div class="fw-semibold mb-1">No recent exits</div>
+                            <span class="small">
+                                Completed exit records will appear here when supplied by the backend.
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    const searchForm = document.getElementById("searchEntryForm");
+    const exitForm = document.getElementById("exitForm");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const warning = document.getElementById("recordNotFoundWarning");
+    const warningText = document.getElementById("recordWarningText");
+    const activeDetails = document.getElementById("activeVisitDetails");
+    const noActivePlaceholder = document.getElementById("noActiveVisitPlaceholder");
+    const confirmExitBtn = document.getElementById("confirmExitBtn");
+    const entryIdInput = document.getElementById("entry_id");
+
+    const resultIcon = document.getElementById("exitResultIcon");
+    const resultTitle = document.getElementById("exitResultTitle");
+    const resultMessage = document.getElementById("exitResultMessage");
+    const resultBadge = document.getElementById("exitResultBadge");
+
+    const searchVehicle = document.getElementById("search_vehicle");
+
+    searchVehicle.addEventListener("input", function () {
+        this.value = this.value.toUpperCase();
+    });
+
+    clearSearchBtn.addEventListener("click", function () {
+        document.getElementById("search_vehicle").value = "";
+        document.getElementById("search_visitor").value = "";
+        document.getElementById("search_pass").value = "";
+        document.getElementById("search_vehicle").focus();
+    });
+
+    searchForm.addEventListener("submit", function (event) {
+        const vehicle = document.getElementById("search_vehicle").value.trim();
+        const visitor = document.getElementById("search_visitor").value.trim();
+        const pass = document.getElementById("search_pass").value.trim();
+
+        if (!vehicle && !visitor && !pass) {
+            event.preventDefault();
+            alert("Enter a vehicle number, visitor name, or pass number to search.");
+            return;
+        }
+
+        // Search results must be retrieved by the backend.
+        // This template does not simulate or fabricate a matching active record.
+    });
+
+    exitForm.addEventListener("submit", function (event) {
+        if (!entryIdInput.value.trim()) {
+            event.preventDefault();
+            warning.hidden = false;
+            warningText.textContent =
+                "Exit cannot be confirmed because no active entry record is selected. Search for and verify a valid active visit first.";
+            warning.scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+        }
+
+        const selectedMethod = document.querySelector(
+            'input[name="verification_method"]:checked'
+        );
+
+        if (!selectedMethod) {
+            event.preventDefault();
+            alert("Please select a verification method.");
+            return;
+        }
+
+        const gate = document.getElementById("exit_gate_id");
+        if (!gate.value) {
+            event.preventDefault();
+            gate.focus();
+            alert("Please select an exit gate.");
+            return;
+        }
+
+        // The server must verify the active record, pass status, permissions,
+        // and duplicate-exit conditions before marking the visit as exited.
+    });
+
+    /*
+     * Integration hook for future QR / ANPR / backend scripts.
+     * A trusted backend response may dispatch:
+     *
+     * window.dispatchEvent(new CustomEvent("gatekeeper:active-entry", {
+     *   detail: {
+     *     found: true,
+     *     entryId: "123",
+     *     visitor: "Visitor Name",
+     *     vehicle: "UP14AB1234",
+     *     pass: "PASS-001",
+     *     entryTime: "2026-10-23 10:30",
+     *     gate: "Main Gate",
+     *     passStatus: "Active"
+     *   }
+     * }));
+     */
+
+    window.addEventListener("gatekeeper:active-entry", function (event) {
+        const data = event.detail || {};
+
+        if (!data.found || !data.entryId) {
+            warning.hidden = false;
+            warningText.textContent =
+                "No matching active visit was found. Check the visitor, vehicle, or pass number. Do not confirm an exit without a valid active record.";
+            activeDetails.hidden = true;
+            noActivePlaceholder.hidden = false;
+            confirmExitBtn.disabled = true;
+            entryIdInput.value = "";
+            return;
+        }
+
+        entryIdInput.value = String(data.entryId);
+        document.getElementById("detailVisitor").textContent = data.visitor || "—";
+        document.getElementById("detailVehicle").textContent = data.vehicle || "—";
+        document.getElementById("detailPass").textContent = data.pass || "—";
+        document.getElementById("detailEntryTime").textContent = data.entryTime || "—";
+        document.getElementById("detailEntryGate").textContent = data.gate || "—";
+        document.getElementById("detailPassStatus").textContent = data.passStatus || "Unknown";
+
+        document.getElementById("activeVisitBadgeText").textContent =
+            data.passStatus || "Unknown";
+
+        warning.hidden = true;
+        activeDetails.hidden = false;
+        noActivePlaceholder.hidden = true;
+        confirmExitBtn.disabled = false;
+
+        resultIcon.style.background = "#eff6ff";
+        resultIcon.style.color = "#2563eb";
+        resultIcon.innerHTML = '<i class="fas fa-user-check"></i>';
+        resultTitle.textContent = "Active Record Found";
+        resultMessage.textContent =
+            "Review the visit details and complete the required exit verification.";
+        resultBadge.innerHTML = '<i class="fas fa-check-circle"></i> Record Found';
+        resultBadge.className = "status-pill status-active";
+    });
+
+    window.addEventListener("gatekeeper:exit-result", function (event) {
+        const data = event.detail || {};
+
+        resultIcon.style.background = data.success ? "#dcfce7" : "#fee2e2";
+        resultIcon.style.color = data.success ? "#15803d" : "#b91c1c";
+        resultIcon.innerHTML = data.success
+            ? '<i class="fas fa-check-circle"></i>'
+            : '<i class="fas fa-exclamation-circle"></i>';
+
+        resultTitle.textContent = data.success ? "Exit Recorded" : "Exit Not Completed";
+        resultMessage.textContent = data.message ||
+            (data.success
+                ? "The server reported that the exit was recorded."
+                : "The exit could not be confirmed. Verify the record and try again.");
+
+        resultBadge.innerHTML = data.success
+            ? '<i class="fas fa-check-circle"></i> Completed'
+            : '<i class="fas fa-exclamation-triangle"></i> Not Completed';
+
+        resultBadge.className = data.success
+            ? "status-pill status-active"
+            : "status-pill status-blocked";
+    });
+})();
+</script>
+{% endblock %}

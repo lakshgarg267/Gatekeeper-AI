@@ -1,0 +1,513 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+<style>
+.gkd { color:#1e293b; padding-bottom:25px; }
+.gkd .muted { color:#64748b; font-size:13px; }
+.gkd .heading { font-size:25px; font-weight:750; margin-bottom:5px; }
+.gkd .section-title { font-size:17px; font-weight:700; margin:25px 0 15px; }
+.gkd .panel { background:#fff; border:1px solid #e2e8f0; border-radius:14px; height:100%; box-shadow:0 3px 12px rgba(15,23,42,.035); }
+.gkd .panel-head { padding:16px 19px; border-bottom:1px solid #e2e8f0; font-weight:700; }
+.gkd .panel-body { padding:19px; }
+.gkd .stat { padding:18px; min-height:135px; }
+.gkd .stat-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px; }
+.gkd .stat-label { color:#64748b; font-size:12px; font-weight:600; }
+.gkd .stat-number { font-size:28px; font-weight:800; margin:0; overflow-wrap:anywhere; }
+.gkd .stat-foot { font-size:11px; color:#94a3b8; margin-top:6px; }
+.gkd .ico { width:42px; height:42px; border-radius:11px; display:inline-flex; justify-content:center; align-items:center; flex-shrink:0; }
+.gkd .blue { color:#2563eb; background:#dbeafe; }
+.gkd .green { color:#15803d; background:#dcfce7; }
+.gkd .purple { color:#7c3aed; background:#ede9fe; }
+.gkd .orange { color:#c2410c; background:#ffedd5; }
+.gkd .red { color:#dc2626; background:#fee2e2; }
+.gkd .cyan { color:#0e7490; background:#cffafe; }
+.gkd .gray { color:#475569; background:#f1f5f9; }
+.gkd .status-item { display:flex; align-items:center; gap:12px; border:1px solid #e2e8f0; border-radius:10px; padding:13px; height:100%; }
+.gkd .pill { display:inline-block; padding:5px 9px; border-radius:20px; font-size:10px; font-weight:700; }
+.gkd .pill-green { background:#dcfce7; color:#166534; }
+.gkd .pill-red { background:#fee2e2; color:#991b1b; }
+.gkd .pill-orange { background:#fef3c7; color:#92400e; }
+.gkd .pill-blue { background:#dbeafe; color:#1d4ed8; }
+.gkd .pill-gray { background:#f1f5f9; color:#475569; }
+.gkd .table { font-size:12px; vertical-align:middle; margin:0; }
+.gkd .table th { background:#f8fafc; color:#64748b; font-size:10px; text-transform:uppercase; white-space:nowrap; padding:13px; }
+.gkd .table td { white-space:nowrap; padding:13px; }
+.gkd .alert-row { display:flex; gap:12px; padding:16px; border-bottom:1px solid #f1f5f9; }
+.gkd .alert-row:last-child { border-bottom:0; }
+.gkd .alert-title { font-weight:700; font-size:13px; margin-bottom:5px; overflow-wrap:anywhere; }
+.gkd .alert-message { color:#64748b; font-size:12px; margin-bottom:8px; overflow-wrap:anywhere; }
+.gkd .chart-area { position:relative; width:100%; height:260px; }
+.gkd .action { display:flex; align-items:center; gap:12px; padding:14px; min-height:72px; height:100%; border:1px solid #e2e8f0; border-radius:11px; color:#334155; background:#fff; text-decoration:none; }
+.gkd .action:hover { background:#f8fafc; border-color:#93c5fd; color:#2563eb; }
+.gkd .action-title { font-size:12px; font-weight:700; }
+.gkd .action-sub { color:#94a3b8; font-size:11px; margin-top:4px; }
+.gkd .empty { padding:25px 15px; text-align:center; color:#94a3b8; font-size:13px; }
+@media(max-width:576px) {
+    .gkd .heading { font-size:21px; }
+    .gkd .panel-body,.gkd .panel-head { padding:14px; }
+    .gkd .stat { padding:14px; }
+    .gkd .stat-number { font-size:24px; }
+    .gkd .chart-area { height:220px; }
+}
+</style>
+
+<div class="container-fluid gkd">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="heading">Welcome back, {{ current_user.name|default('Administrator', true) }}</h2>
+            <div class="muted">Monitor your institution's gate security and activity.</div>
+        </div>
+        <div class="muted"><i class="fa-regular fa-calendar me-2"></i><span id="gkd-date">Dashboard</span></div>
+    </div>
+
+    <!-- System status -->
+    {% set sys_online = security_system_online|default(false) %}
+
+    <div class="panel p-3 mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <strong>System Status</strong>
+            {% if sys_online %}
+            <span class="pill pill-green">Security System Online</span>
+            {% else %}
+            <span class="pill pill-gray">Status Not Confirmed</span>
+            {% endif %}
+        </div>
+
+        <div class="row g-3">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="status-item">
+                    <span class="ico blue"><i class="fa-solid fa-video"></i></span>
+                    <div><div class="muted">Camera Status</div><strong>{{ camera_status|default('Unknown', true) }}</strong></div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="status-item">
+                    <span class="ico green"><i class="fa-solid fa-database"></i></span>
+                    <div><div class="muted">Database Status</div><strong>{{ database_status|default('Unknown', true) }}</strong></div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="status-item">
+                    <span class="ico purple"><i class="fa-solid fa-brain"></i></span>
+                    <div><div class="muted">AI Verification</div><strong>{{ ai_verification_status|default('Unknown', true) }}</strong></div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="status-item">
+                    <span class="ico orange"><i class="fa-regular fa-clock"></i></span>
+                    <div><div class="muted">Local Time</div><strong id="gkd-clock">--:--:--</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <h5 class="section-title">Security Overview</h5>
+    <div class="row g-3">
+
+        <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+            <div class="panel stat">
+                <div class="stat-top"><span class="stat-label">Total Visitors</span><span class="ico blue"><i class="fa-solid fa-users"></i></span></div>
+                <h3 class="stat-number">{{ total_visitors|default(0, true) }}</h3>
+                <div class="stat-foot">Registered visitors</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+            <div class="panel stat">
+                <div class="stat-top"><span class="stat-label">Registered Vehicles</span><span class="ico purple"><i class="fa-solid fa-car"></i></span></div>
+                <h3 class="stat-number">{{ registered_vehicles|default(total_vehicles|default(0, true), true) }}</h3>
+                <div class="stat-foot">Registered vehicles</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+            <div class="panel stat">
+                <div class="stat-top"><span class="stat-label">Active Passes</span><span class="ico green"><i class="fa-solid fa-id-card"></i></span></div>
+                <h3 class="stat-number">{{ active_passes|default(0, true) }}</h3>
+                <div class="stat-foot">Currently active</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+            <div class="panel stat">
+                <div class="stat-top"><span class="stat-label">Today's Entries</span><span class="ico cyan"><i class="fa-solid fa-right-to-bracket"></i></span></div>
+                <h3 class="stat-number">{{ today_entries|default(0, true) }}</h3>
+                <div class="stat-foot">Gate entries</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+            <div class="panel stat">
+                <div class="stat-top"><span class="stat-label">Today's Exits</span><span class="ico orange"><i class="fa-solid fa-right-from-bracket"></i></span></div>
+                <h3 class="stat-number">{{ today_exits|default(0, true) }}</h3>
+                <div class="stat-foot">Gate exits</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4 col-xxl-2">
+            <div class="panel stat">
+                <div class="stat-top"><span class="stat-label">Active Alerts</span><span class="ico red"><i class="fa-solid fa-bell"></i></span></div>
+                <h3 class="stat-number">{{ active_alerts|default(0, true) }}</h3>
+                <div class="stat-foot">Security alerts</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Activity and alerts -->
+    <h5 class="section-title">Gate Activity &amp; Security Alerts</h5>
+    <div class="row g-4">
+
+        <div class="col-12 col-xxl-8">
+            <div class="panel">
+                <div class="panel-head"><i class="fa-solid fa-list-check text-primary me-2"></i>Recent Gate Activity</div>
+
+                {% set records = recent_activities|default(recent_logs|default([], true), true) %}
+
+                {% if records %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead><tr><th>Time</th><th>Person</th><th>Vehicle</th><th>Gate</th><th>Action</th><th>Verification</th><th>Status</th></tr></thead>
+                        <tbody>
+                        {% for item in records %}
+                            <tr>
+                                <td>
+                                    {% set event_time = item.timestamp|default(item.created_at|default(item.time|default('', true), true), true) %}
+                                    {% if event_time and event_time.strftime is defined %}
+                                        {{ event_time.strftime('%d %b %H:%M') }}
+                                    {% else %}
+                                        {{ event_time|default('—', true) }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.person_name is defined %}
+                                        {{ item.person_name }}
+                                    {% elif item.visitor_name is defined %}
+                                        {{ item.visitor_name }}
+                                    {% elif item.visitor is defined and item.visitor %}
+                                        {{ item.visitor.name|default('Unknown', true) }}
+                                    {% else %}
+                                        Unknown
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.vehicle_number is defined %}
+                                        {{ item.vehicle_number }}
+                                    {% elif item.vehicle is defined and item.vehicle %}
+                                        {{ item.vehicle.plate_number|default(item.vehicle.registration_number|default('—', true), true) }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.gate_name|default(item.gate|default('—', true), true) }}</td>
+                                <td>{{ item.action|default(item.event_type|default('—', true), true) }}</td>
+                                <td>{{ item.verification_status|default(item.verification|default('Unknown', true), true) }}</td>
+                                <td>
+                                    {% set state = item.status|default('Unknown', true)|string|lower %}
+                                    {% if state in ['success', 'approved', 'allowed', 'verified', 'completed'] %}
+                                        <span class="pill pill-green">{{ item.status }}</span>
+                                    {% elif state in ['pending', 'processing', 'review'] %}
+                                        <span class="pill pill-orange">{{ item.status }}</span>
+                                    {% elif state in ['denied', 'blocked', 'failed', 'rejected'] %}
+                                        <span class="pill pill-red">{{ item.status }}</span>
+                                    {% else %}
+                                        <span class="pill pill-gray">{{ item.status|default('Unknown', true) }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty"><i class="fa-solid fa-clipboard-list fa-2x mb-3"></i><div>No gate activity records available.</div></div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-12 col-xxl-4">
+            <div class="panel">
+                <div class="panel-head"><i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>Security Alerts</div>
+
+                {% set alerts = security_alerts|default(recent_alerts|default([], true), true) %}
+
+                {% if alerts %}
+                    {% for alert in alerts %}
+                    {% set severity = alert.severity|default('low', true)|string|lower %}
+                    <div class="alert-row">
+                        <span class="ico {% if severity in ['critical', 'high', 'urgent'] %}red{% elif severity in ['medium', 'warning'] %}orange{% else %}blue{% endif %}"><i class="fa-solid fa-bell"></i></span>
+                        <div class="flex-grow-1">
+                            <div class="alert-title">{{ alert.title|default(alert.alert_type|default('Security Alert', true), true) }}</div>
+                            <p class="alert-message">{{ alert.message|default(alert.description|default('No details available.', true), true) }}</p>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                {% if severity in ['critical', 'high', 'urgent'] %}
+                                <span class="pill pill-red">{{ alert.severity }}</span>
+                                {% elif severity in ['medium', 'warning'] %}
+                                <span class="pill pill-orange">{{ alert.severity }}</span>
+                                {% else %}
+                                <span class="pill pill-blue">{{ alert.severity|default('Low', true) }}</span>
+                                {% endif %}
+                                <small class="muted">
+                                    {% set alert_time = alert.created_at|default(alert.timestamp|default('', true), true) %}
+                                    {% if alert_time and alert_time.strftime is defined %}
+                                        {{ alert_time.strftime('%d %b %Y %H:%M') }}
+                                    {% else %}
+                                        {{ alert_time|default('Time unavailable', true) }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty"><i class="fa-solid fa-shield-halved fa-2x mb-3"></i><div>No security alerts available.</div></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics -->
+    <h5 class="section-title">Analytics &amp; Insights</h5>
+    <div class="row g-4">
+
+        <div class="col-12 col-xl-6">
+            <div class="panel">
+                <div class="panel-head">Entry / Exit Activity</div>
+                <div class="panel-body">
+                    <div class="chart-area">
+                        <canvas id="gkd-entry-chart"
+                            data-labels='{{ analytics_labels|default([], true)|tojson|forceescape }}'
+                            data-entries='{{ entry_chart_data|default([], true)|tojson|forceescape }}'
+                            data-exits='{{ exit_chart_data|default([], true)|tojson|forceescape }}'></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-6">
+            <div class="panel">
+                <div class="panel-head">Visitor Statistics</div>
+                <div class="panel-body">
+                    <div class="chart-area">
+                        <canvas id="gkd-visitor-chart"
+                            data-labels='{{ visitor_chart_labels|default([], true)|tojson|forceescape }}'
+                            data-values='{{ visitor_chart_data|default([], true)|tojson|forceescape }}'></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="panel">
+                <div class="panel-head">Vehicle Statistics</div>
+                <div class="panel-body">
+                    <div class="chart-area">
+                        <canvas id="gkd-vehicle-chart"
+                            data-labels='{{ vehicle_chart_labels|default([], true)|tojson|forceescape }}'
+                            data-values='{{ vehicle_chart_data|default([], true)|tojson|forceescape }}'></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Quick actions -->
+    <h5 class="section-title">Quick Actions</h5>
+    <div class="row g-3">
+
+        <div class="col-12 col-sm-6 col-xl">
+            <a class="action" href="#" data-action="add-visitor">
+                <span class="ico blue"><i class="fa-solid fa-user-plus"></i></span>
+                <span><span class="action-title d-block">Add Visitor</span><span class="action-sub d-block">Register a visitor</span></span>
+            </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl">
+            <a class="action" href="#" data-action="add-vehicle">
+                <span class="ico purple"><i class="fa-solid fa-car"></i></span>
+                <span><span class="action-title d-block">Add Vehicle</span><span class="action-sub d-block">Register a vehicle</span></span>
+            </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl">
+            <a class="action" href="#" data-action="create-pass">
+                <span class="ico green"><i class="fa-solid fa-id-card"></i></span>
+                <span><span class="action-title d-block">Create Pass</span><span class="action-sub d-block">Issue a gate pass</span></span>
+            </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl">
+            <a class="action" href="#" data-action="view-logs">
+                <span class="ico orange"><i class="fa-solid fa-clipboard-list"></i></span>
+                <span><span class="action-title d-block">View Logs</span><span class="action-sub d-block">Review gate records</span></span>
+            </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl">
+            <a class="action" href="#" data-action="generate-report">
+                <span class="ico red"><i class="fa-solid fa-file-lines"></i></span>
+                <span><span class="action-title d-block">Generate Report</span><span class="action-sub d-block">Review security data</span></span>
+            </a>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+<script>
+(function () {
+    "use strict";
+
+    function parseData(canvas, attribute) {
+        var raw = canvas.getAttribute(attribute);
+
+        if (!raw) {
+            return [];
+        }
+
+        try {
+            var result = JSON.parse(raw);
+            return Array.isArray(result) ? result : [];
+        } catch (error) {
+            return [];
+        }
+    }
+
+    function renderChart(id, type, labels, datasets) {
+        var canvas = document.getElementById(id);
+
+        if (!canvas || typeof Chart === "undefined") {
+            return;
+        }
+
+        var chartLabels = labels.length ? labels : ["No data"];
+
+        var options = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: "bottom"
+                }
+            }
+        };
+
+        if (type !== "doughnut") {
+            options.scales = {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            };
+        }
+
+        new Chart(canvas, {
+            type: type,
+            data: {
+                labels: chartLabels,
+                datasets: datasets
+            },
+            options: options
+        });
+    }
+
+    function initializeDashboard() {
+        var dateElement = document.getElementById("gkd-date");
+        var clockElement = document.getElementById("gkd-clock");
+
+        function updateTime() {
+            var now = new Date();
+
+            if (dateElement) {
+                dateElement.textContent = now.toLocaleDateString();
+            }
+
+            if (clockElement) {
+                clockElement.textContent = now.toLocaleTimeString();
+            }
+        }
+
+        updateTime();
+        window.setInterval(updateTime, 1000);
+
+        var entryCanvas = document.getElementById("gkd-entry-chart");
+
+        if (entryCanvas) {
+            renderChart(
+                "gkd-entry-chart",
+                "line",
+                parseData(entryCanvas, "data-labels"),
+                [
+                    {
+                        label: "Entries",
+                        data: parseData(entryCanvas, "data-entries"),
+                        borderColor: "#2563eb",
+                        backgroundColor: "rgba(37,99,235,0.10)",
+                        fill: true,
+                        tension: 0.3
+                    },
+                    {
+                        label: "Exits",
+                        data: parseData(entryCanvas, "data-exits"),
+                        borderColor: "#10b981",
+                        backgroundColor: "rgba(16,185,129,0.10)",
+                        fill: true,
+                        tension: 0.3
+                    }
+                ]
+            );
+        }
+
+        var visitorCanvas = document.getElementById("gkd-visitor-chart");
+
+        if (visitorCanvas) {
+            renderChart(
+                "gkd-visitor-chart",
+                "doughnut",
+                parseData(visitorCanvas, "data-labels"),
+                [{
+                    label: "Visitors",
+                    data: parseData(visitorCanvas, "data-values"),
+                    backgroundColor: ["#2563eb", "#10b981", "#f59e0b", "#8b5cf6", "#06b6d4"],
+                    borderWidth: 2
+                }]
+            );
+        }
+
+        var vehicleCanvas = document.getElementById("gkd-vehicle-chart");
+
+        if (vehicleCanvas) {
+            renderChart(
+                "gkd-vehicle-chart",
+                "bar",
+                parseData(vehicleCanvas, "data-labels"),
+                [{
+                    label: "Vehicles",
+                    data: parseData(vehicleCanvas, "data-values"),
+                    backgroundColor: "#6366f1",
+                    borderRadius: 5
+                }]
+            );
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initializeDashboard);
+    } else {
+        initializeDashboard();
+    }
+})();
+</script>
+
+{% endblock %}

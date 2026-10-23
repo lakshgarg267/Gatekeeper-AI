@@ -1,0 +1,1171 @@
+
+{% extends "base.html" %}
+
+{% block title %}Blacklist & Security Watch | GateKeeper AI{% endblock %}
+
+{% block content %}
+<div class="container-fluid blacklist-page py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="header-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </span>
+                <span class="text-uppercase small fw-semibold text-danger letter-spacing">
+                    Security Control Center
+                </span>
+            </div>
+            <h2 class="fw-bold mb-1">Blacklist &amp; Security Watch</h2>
+            <p class="text-muted mb-0">
+                Manage restricted vehicles and persons, review security concerns, and monitor active restrictions.
+            </p>
+        </div>
+
+        <button type="button" class="btn btn-danger px-4 py-2 shadow-sm"
+                data-bs-toggle="modal" data-bs-target="#addBlacklistModal">
+            <i class="fas fa-plus-circle me-2"></i>Add Blacklist Entry
+        </button>
+    </div>
+
+    <!-- Security Warning Banner -->
+    <div class="security-banner mb-4" role="alert">
+        <div class="security-banner-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="flex-grow-1">
+            <h6 class="fw-bold mb-1">Restricted Access Monitoring</h6>
+            <p class="mb-0">
+                Active blacklist entries require attention at the gate. Verify matching vehicle or person details
+                before taking action, and follow your organization's security procedures.
+            </p>
+        </div>
+        <span class="security-live-badge">
+            <span class="live-dot"></span> SECURITY WATCH
+        </span>
+    </div>
+
+    <!-- Statistics -->
+    {% set all_items = blacklist|default([], true) %}
+    {% set total_blacklisted = all_items|length %}
+    {% set active_restrictions = all_items|selectattr('status', 'equalto', 'active')|list|length %}
+    {% set recent_alerts = all_items|selectattr('status', 'equalto', 'active')|list|length %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="stat-card">
+                <div class="stat-icon stat-icon-dark">
+                    <i class="fas fa-list-alt"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <p class="stat-label">Total Blacklisted</p>
+                    <h3 class="stat-value">{{ total_blacklisted }}</h3>
+                    <span class="stat-subtitle">All recorded entries</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="stat-card stat-card-danger">
+                <div class="stat-icon stat-icon-danger">
+                    <i class="fas fa-ban"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <p class="stat-label">Active Restrictions</p>
+                    <h3 class="stat-value">{{ active_restrictions }}</h3>
+                    <span class="stat-subtitle">Currently marked active</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="stat-card stat-card-warning">
+                <div class="stat-icon stat-icon-warning">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <p class="stat-label">Recent Alerts</p>
+                    <h3 class="stat-value">{{ recent_alerts }}</h3>
+                    <span class="stat-subtitle">Active entries requiring attention</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Blacklist Records -->
+    <div class="card blacklist-card border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom p-3 p-lg-4">
+            <div class="d-flex flex-column flex-xl-row justify-content-between gap-3">
+                <div>
+                    <h5 class="fw-bold mb-1">
+                        <i class="fas fa-user-shield text-danger me-2"></i>Security Watchlist
+                    </h5>
+                    <p class="text-muted small mb-0">
+                        Review and manage restricted persons and vehicles.
+                    </p>
+                </div>
+
+                <div class="d-flex flex-column flex-sm-row gap-2 blacklist-toolbar">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="search" id="blacklistSearch" class="form-control"
+                               placeholder="Search vehicle, person, reason..."
+                               aria-label="Search blacklist entries">
+                    </div>
+
+                    <select id="statusFilter" class="form-select status-filter"
+                            aria-label="Filter by blacklist status">
+                        <option value="">All Statuses</option>
+                        <option value="active">Active</option>
+                        <option value="review">Under Review</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="removed">Removed</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table blacklist-table align-middle mb-0" id="blacklistTable">
+                <thead>
+                    <tr>
+                        <th>Vehicle Number</th>
+                        <th>Person Name</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Added Date</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="blacklistTableBody">
+                    {% for item in blacklist|default([], true) %}
+                    {% set item_status = item.status|default('active', true)|lower %}
+                    <tr class="blacklist-row {% if item_status == 'active' %}active-blacklist-row{% endif %}"
+                        data-status="{{ item_status }}"
+                        data-search="{{ (item.vehicle_number|default('', true) ~ ' ' ~ item.person_name|default('', true) ~ ' ' ~ item.reason|default('', true) ~ ' ' ~ item.status|default('', true))|lower }}">
+
+                        <td>
+                            {% if item.vehicle_number %}
+                            <div class="vehicle-cell">
+                                <span class="vehicle-icon">
+                                    <i class="fas fa-car"></i>
+                                </span>
+                                <span class="vehicle-number">{{ item.vehicle_number }}</span>
+                            </div>
+                            {% else %}
+                            <span class="text-muted">Not specified</span>
+                            {% endif %}
+                            {% if item_status == 'active' %}
+                            <span class="active-match-label">
+                                <i class="fas fa-exclamation-circle me-1"></i>RESTRICTED
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="person-cell">
+                                <span class="person-avatar">
+                                    <i class="fas fa-user"></i>
+                                </span>
+                                <span class="fw-semibold">
+                                    {{ item.person_name|default('Unknown person', true) }}
+                                </span>
+                            </div>
+                        </td>
+
+                        <td>
+                            <span class="reason-text">
+                                {{ item.reason|default('No reason provided', true) }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if item_status == 'active' %}
+                            <span class="status-badge status-active">
+                                <span class="status-dot"></span>Active
+                            </span>
+                            {% elif item_status == 'review' %}
+                            <span class="status-badge status-review">
+                                <span class="status-dot"></span>Under Review
+                            </span>
+                            {% elif item_status == 'inactive' %}
+                            <span class="status-badge status-inactive">
+                                <span class="status-dot"></span>Inactive
+                            </span>
+                            {% elif item_status == 'removed' %}
+                            <span class="status-badge status-removed">
+                                <span class="status-dot"></span>Removed
+                            </span>
+                            {% else %}
+                            <span class="status-badge status-unknown">
+                                {{ item_status|capitalize }}
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="date-cell">
+                                <i class="far fa-calendar-alt me-2 text-muted"></i>
+                                {% if item.created_at %}
+                                    {{ item.created_at.strftime('%d %b %Y') if item.created_at.strftime is defined else item.created_at }}
+                                {% else %}
+                                    <span class="text-muted">Not available</span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td>
+                            <div class="d-flex justify-content-end gap-1">
+                                <button type="button"
+                                        class="action-btn action-review"
+                                        title="Review entry"
+                                        aria-label="Review entry"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#reviewBlacklistModal"
+                                        data-id="{{ item.id|default('', true) }}"
+                                        data-vehicle="{{ item.vehicle_number|default('', true) }}"
+                                        data-person="{{ item.person_name|default('', true) }}"
+                                        data-reason="{{ item.reason|default('', true) }}"
+                                        data-status="{{ item_status }}"
+                                        data-created="{{ item.created_at|default('', true) }}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+
+                                <button type="button"
+                                        class="action-btn action-edit"
+                                        title="Edit entry"
+                                        aria-label="Edit entry"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editBlacklistModal"
+                                        data-id="{{ item.id|default('', true) }}"
+                                        data-vehicle="{{ item.vehicle_number|default('', true) }}"
+                                        data-person="{{ item.person_name|default('', true) }}"
+                                        data-reason="{{ item.reason|default('', true) }}"
+                                        data-status="{{ item_status }}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+
+                                <button type="button"
+                                        class="action-btn action-remove"
+                                        title="Remove entry"
+                                        aria-label="Remove entry"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#removeBlacklistModal"
+                                        data-id="{{ item.id|default('', true) }}"
+                                        data-vehicle="{{ item.vehicle_number|default('', true) }}"
+                                        data-person="{{ item.person_name|default('', true) }}">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr id="emptyBlacklistRow">
+                        <td colspan="6" class="text-center py-5">
+                            <div class="empty-state-icon mb-3">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <h6 class="fw-bold">No blacklist entries found</h6>
+                            <p class="text-muted small mb-3">
+                                There are currently no records in the security watchlist.
+                            </p>
+                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                    data-bs-toggle="modal" data-bs-target="#addBlacklistModal">
+                                <i class="fas fa-plus me-1"></i>Add First Entry
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    <tr id="noSearchResults" class="d-none">
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-search fa-2x text-muted mb-3"></i>
+                            <h6 class="fw-bold">No matching entries</h6>
+                            <p class="text-muted small mb-0">Try changing your search or status filter.</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer bg-white border-top p-3">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                <span class="small text-muted" id="recordsCount">
+                    Showing {{ total_blacklisted }} blacklist entr{{ 'y' if total_blacklisted == 1 else 'ies' }}
+                </span>
+                <span class="small text-muted">
+                    <i class="fas fa-lock me-1"></i>Restricted security information
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Blacklist Modal -->
+<div class="modal fade" id="addBlacklistModal" tabindex="-1"
+     aria-labelledby="addBlacklistModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="POST" action="{{ url_for('admin.blacklist') }}">
+                <div class="modal-header modal-header-danger">
+                    <div>
+                        <h5 class="modal-title fw-bold" id="addBlacklistModalLabel">
+                            <i class="fas fa-user-shield me-2"></i>Add Blacklist Entry
+                        </h5>
+                        <p class="small mb-0 mt-1 opacity-75">Register a vehicle or person restriction.</p>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white"
+                            data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div class="alert alert-warning small d-flex gap-2 align-items-start">
+                        <i class="fas fa-exclamation-triangle mt-1"></i>
+                        <span>Ensure the details and reason are accurate before saving a restriction.</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addVehicleNumber" class="form-label fw-semibold">Vehicle Number</label>
+                        <input type="text" class="form-control" id="addVehicleNumber"
+                               name="vehicle_number" maxlength="30"
+                               placeholder="e.g. UP14AB1234">
+                        <div class="form-text">Leave blank if the restriction is person-only.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addPersonName" class="form-label fw-semibold">Person Name</label>
+                        <input type="text" class="form-control" id="addPersonName"
+                               name="person_name" maxlength="120"
+                               placeholder="Enter person's full name">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addReason" class="form-label fw-semibold">Reason</label>
+                        <textarea class="form-control" id="addReason" name="reason"
+                                  rows="3" maxlength="1000" required
+                                  placeholder="Describe the security concern..."></textarea>
+                    </div>
+
+                    <div class="mb-0">
+                        <label for="addStatus" class="form-label fw-semibold">Status</label>
+                        <select class="form-select" id="addStatus" name="status" required>
+                            <option value="active" selected>Active Restriction</option>
+                            <option value="review">Under Review</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="removed">Removed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-shield-alt me-1"></i>Save Entry
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Blacklist Modal -->
+<div class="modal fade" id="editBlacklistModal" tabindex="-1"
+     aria-labelledby="editBlacklistModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="POST" action="{{ url_for('admin.blacklist') }}">
+                <div class="modal-header modal-header-dark">
+                    <h5 class="modal-title fw-bold" id="editBlacklistModalLabel">
+                        <i class="fas fa-edit me-2"></i>Edit Blacklist Entry
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white"
+                            data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <input type="hidden" name="id" id="editBlacklistId">
+                    <input type="hidden" name="action" value="edit">
+
+                    <div class="mb-3">
+                        <label for="editVehicleNumber" class="form-label fw-semibold">Vehicle Number</label>
+                        <input type="text" class="form-control" id="editVehicleNumber"
+                               name="vehicle_number" maxlength="30">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editPersonName" class="form-label fw-semibold">Person Name</label>
+                        <input type="text" class="form-control" id="editPersonName"
+                               name="person_name" maxlength="120">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editReason" class="form-label fw-semibold">Reason</label>
+                        <textarea class="form-control" id="editReason" name="reason"
+                                  rows="3" maxlength="1000" required></textarea>
+                    </div>
+
+                    <div>
+                        <label for="editStatus" class="form-label fw-semibold">Status</label>
+                        <select class="form-select" id="editStatus" name="status" required>
+                            <option value="active">Active Restriction</option>
+                            <option value="review">Under Review</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="removed">Removed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save me-1"></i>Update Entry
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Review Blacklist Modal -->
+<div class="modal fade" id="reviewBlacklistModal" tabindex="-1"
+     aria-labelledby="reviewBlacklistModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header modal-header-dark">
+                <h5 class="modal-title fw-bold" id="reviewBlacklistModalLabel">
+                    <i class="fas fa-clipboard-check me-2"></i>Review Security Entry
+                </h5>
+                <button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <div class="review-alert mb-4">
+                    <i class="fas fa-shield-alt me-2"></i>
+                    Verify the recorded information before making a security decision.
+                </div>
+
+                <div class="review-detail">
+                    <span class="review-label">Record ID</span>
+                    <span class="review-value" id="reviewId">—</span>
+                </div>
+                <div class="review-detail">
+                    <span class="review-label">Vehicle Number</span>
+                    <span class="review-value" id="reviewVehicle">—</span>
+                </div>
+                <div class="review-detail">
+                    <span class="review-label">Person Name</span>
+                    <span class="review-value" id="reviewPerson">—</span>
+                </div>
+                <div class="review-detail">
+                    <span class="review-label">Reason</span>
+                    <span class="review-value" id="reviewReason">—</span>
+                </div>
+                <div class="review-detail">
+                    <span class="review-label">Status</span>
+                    <span class="review-value" id="reviewStatus">—</span>
+                </div>
+                <div class="review-detail">
+                    <span class="review-label">Added Date</span>
+                    <span class="review-value" id="reviewCreated">—</span>
+                </div>
+            </div>
+
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Close Review</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Remove Confirmation Modal -->
+<div class="modal fade" id="removeBlacklistModal" tabindex="-1"
+     aria-labelledby="removeBlacklistModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <form method="POST" action="{{ url_for('admin.blacklist') }}">
+                <div class="modal-body text-center p-4">
+                    <div class="remove-warning-icon mb-3">
+                        <i class="fas fa-trash-alt"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2" id="removeBlacklistModalLabel">Remove Entry?</h5>
+                    <p class="text-muted small mb-3">
+                        Confirm whether you want to remove this record from the watchlist.
+                    </p>
+
+                    <input type="hidden" name="id" id="removeBlacklistId">
+                    <input type="hidden" name="action" value="remove">
+
+                    <div class="remove-record-info mb-3">
+                        <div class="fw-semibold" id="removeBlacklistVehicle">—</div>
+                        <div class="small text-muted" id="removeBlacklistPerson">—</div>
+                    </div>
+
+                    <p class="small text-danger mb-0">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Removal should follow your organization's security policy.
+                    </p>
+                </div>
+
+                <div class="modal-footer border-0 justify-content-center pt-0 pb-4">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash-alt me-1"></i>Confirm Remove
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .blacklist-page {
+        color: #202938;
+        background: #f6f8fb;
+        min-height: 100%;
+    }
+
+    .letter-spacing {
+        letter-spacing: 1.2px;
+    }
+
+    .header-icon {
+        width: 42px;
+        height: 42px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #dc3545;
+        background: #fff0f1;
+        border-radius: 12px;
+        font-size: 20px;
+    }
+
+    .security-banner {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 18px 20px;
+        color: #842029;
+        background: linear-gradient(110deg, #fff0f0, #fff8f0);
+        border: 1px solid #f2c4c7;
+        border-left: 5px solid #dc3545;
+        border-radius: 12px;
+    }
+
+    .security-banner-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 46px;
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        color: #dc3545;
+        background: rgba(220, 53, 69, .10);
+        font-size: 22px;
+    }
+
+    .security-banner p {
+        color: #70484c;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .security-live-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        white-space: nowrap;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .7px;
+        padding: 8px 10px;
+        border: 1px solid #efb9bd;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, .7);
+    }
+
+    .live-dot,
+    .status-dot {
+        width: 7px;
+        height: 7px;
+        display: inline-block;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .live-dot {
+        background: #dc3545;
+        box-shadow: 0 0 0 3px rgba(220, 53, 69, .12);
+    }
+
+    .stat-card {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        gap: 17px;
+        padding: 22px;
+        background: #fff;
+        border: 1px solid #e9edf3;
+        border-radius: 14px;
+        box-shadow: 0 3px 12px rgba(26, 38, 57, .035);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 7px 20px rgba(26, 38, 57, .07);
+    }
+
+    .stat-icon {
+        flex: 0 0 52px;
+        width: 52px;
+        height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        font-size: 21px;
+    }
+
+    .stat-icon-dark {
+        background: #edf1f7;
+        color: #35445d;
+    }
+
+    .stat-icon-danger {
+        background: #fff0f1;
+        color: #dc3545;
+    }
+
+    .stat-icon-warning {
+        background: #fff5df;
+        color: #c98508;
+    }
+
+    .stat-label {
+        color: #758095;
+        font-size: 13px;
+        margin-bottom: 4px;
+        font-weight: 600;
+    }
+
+    .stat-value {
+        font-size: 29px;
+        line-height: 1.2;
+        font-weight: 800;
+        letter-spacing: -.7px;
+        margin: 0 0 4px;
+    }
+
+    .stat-subtitle {
+        color: #9aa3b2;
+        font-size: 11px;
+    }
+
+    .blacklist-card {
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .blacklist-toolbar {
+        min-width: 0;
+    }
+
+    .search-box {
+        position: relative;
+        min-width: 250px;
+    }
+
+    .search-box > i {
+        position: absolute;
+        top: 50%;
+        left: 13px;
+        transform: translateY(-50%);
+        color: #929bad;
+        z-index: 2;
+        font-size: 13px;
+    }
+
+    .search-box .form-control {
+        padding-left: 36px;
+        min-height: 41px;
+        border-color: #e3e8ef;
+        font-size: 13px;
+    }
+
+    .status-filter {
+        width: 160px;
+        min-height: 41px;
+        border-color: #e3e8ef;
+        font-size: 13px;
+    }
+
+    .blacklist-table thead th {
+        padding: 15px 16px;
+        color: #7a8597;
+        background: #f8f9fc;
+        border-bottom: 1px solid #e9edf3;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .65px;
+        white-space: nowrap;
+    }
+
+    .blacklist-table tbody td {
+        padding: 17px 16px;
+        border-bottom: 1px solid #edf0f5;
+        font-size: 12px;
+        vertical-align: middle;
+    }
+
+    .blacklist-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .blacklist-row {
+        transition: background .15s ease;
+    }
+
+    .blacklist-row:hover {
+        background: #fafbfe;
+    }
+
+    .active-blacklist-row {
+        background: #fffafa;
+    }
+
+    .active-blacklist-row:hover {
+        background: #fff3f3;
+    }
+
+    .active-blacklist-row td:first-child {
+        border-left: 3px solid #dc3545;
+    }
+
+    .vehicle-cell,
+    .person-cell {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    .vehicle-icon,
+    .person-avatar {
+        flex: 0 0 33px;
+        width: 33px;
+        height: 33px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+    }
+
+    .vehicle-icon {
+        color: #58657a;
+        background: #edf1f7;
+        font-size: 14px;
+    }
+
+    .person-avatar {
+        color: #596b91;
+        background: #eef1fa;
+        font-size: 12px;
+    }
+
+    .vehicle-number {
+        font-weight: 800;
+        font-size: 12px;
+        letter-spacing: .3px;
+        white-space: nowrap;
+    }
+
+    .active-match-label {
+        display: block;
+        margin: 5px 0 0 42px;
+        color: #dc3545;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: .5px;
+    }
+
+    .reason-text {
+        display: inline-block;
+        max-width: 210px;
+        line-height: 1.5;
+        color: #606b7d;
+        overflow-wrap: anywhere;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 9px;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .status-active {
+        color: #c82333;
+        background: #ffebed;
+        border: 1px solid #ffd4d9;
+    }
+
+    .status-review {
+        color: #946200;
+        background: #fff5d9;
+        border: 1px solid #f4e2a9;
+    }
+
+    .status-inactive {
+        color: #586579;
+        background: #eef1f5;
+        border: 1px solid #e0e5ec;
+    }
+
+    .status-removed {
+        color: #247448;
+        background: #e8f7ef;
+        border: 1px solid #cdebd9;
+    }
+
+    .status-unknown {
+        color: #586579;
+        background: #f0f2f6;
+    }
+
+    .date-cell {
+        white-space: nowrap;
+        color: #606b7d;
+        font-size: 11px;
+    }
+
+    .action-btn {
+        width: 31px;
+        height: 31px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        font-size: 12px;
+        transition: all .15s ease;
+    }
+
+    .action-review {
+        color: #526a99;
+        background: #eef3ff;
+    }
+
+    .action-review:hover {
+        color: #fff;
+        background: #526a99;
+    }
+
+    .action-edit {
+        color: #b57a09;
+        background: #fff6df;
+    }
+
+    .action-edit:hover {
+        color: #fff;
+        background: #b57a09;
+    }
+
+    .action-remove {
+        color: #dc3545;
+        background: #fff0f1;
+    }
+
+    .action-remove:hover {
+        color: #fff;
+        background: #dc3545;
+    }
+
+    .empty-state-icon {
+        width: 64px;
+        height: 64px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #8994a7;
+        background: #f0f3f8;
+        border-radius: 50%;
+        font-size: 26px;
+    }
+
+    .modal-content {
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .modal-header-danger {
+        color: #fff;
+        background: linear-gradient(120deg, #c82333, #e34855);
+        border: 0;
+        padding: 20px 24px;
+    }
+
+    .modal-header-dark {
+        color: #fff;
+        background: #202b3c;
+        border: 0;
+        padding: 20px 24px;
+    }
+
+    .modal-body .form-label {
+        font-size: 13px;
+        color: #354052;
+    }
+
+    .modal-body .form-control,
+    .modal-body .form-select {
+        min-height: 42px;
+        font-size: 13px;
+        border-color: #dfe5ed;
+        border-radius: 8px;
+    }
+
+    .modal-body textarea.form-control {
+        min-height: 88px;
+    }
+
+    .modal-body .form-control:focus,
+    .modal-body .form-select:focus {
+        border-color: #e58a92;
+        box-shadow: 0 0 0 .2rem rgba(220, 53, 69, .1);
+    }
+
+    .review-alert {
+        padding: 12px;
+        color: #795c11;
+        background: #fff7df;
+        border: 1px solid #f4e4b1;
+        border-radius: 8px;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .review-detail {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 0;
+        border-bottom: 1px solid #edf0f5;
+        font-size: 12px;
+    }
+
+    .review-detail:last-child {
+        border-bottom: 0;
+    }
+
+    .review-label {
+        flex: 0 0 115px;
+        color: #7a8597;
+        font-weight: 600;
+    }
+
+    .review-value {
+        text-align: right;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .remove-warning-icon {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        color: #dc3545;
+        background: #fff0f1;
+        font-size: 23px;
+    }
+
+    .remove-record-info {
+        padding: 12px;
+        border-radius: 8px;
+        background: #f6f8fb;
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 991.98px) {
+        .security-banner {
+            align-items: flex-start;
+        }
+
+        .security-live-badge {
+            display: none;
+        }
+
+        .blacklist-toolbar {
+            width: 100%;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 0;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .blacklist-page {
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+        }
+
+        .stat-card {
+            padding: 17px;
+        }
+
+        .security-banner {
+            gap: 11px;
+            padding: 14px;
+        }
+
+        .security-banner-icon {
+            flex-basis: 38px;
+            width: 38px;
+            height: 38px;
+            font-size: 18px;
+        }
+
+        .blacklist-toolbar {
+            flex-direction: column;
+        }
+
+        .search-box,
+        .status-filter {
+            width: 100%;
+        }
+
+        .blacklist-table thead th,
+        .blacklist-table tbody td {
+            padding: 13px 12px;
+        }
+
+        .review-detail {
+            gap: 10px;
+        }
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const searchInput = document.getElementById('blacklistSearch');
+    const statusFilter = document.getElementById('statusFilter');
+    const tableBody = document.getElementById('blacklistTableBody');
+    const noResults = document.getElementById('noSearchResults');
+    const recordsCount = document.getElementById('recordsCount');
+
+    if (searchInput && statusFilter && tableBody) {
+        const rows = Array.from(tableBody.querySelectorAll('.blacklist-row'));
+        const initialCount = rows.length;
+
+        function filterBlacklist() {
+            const query = searchInput.value.trim().toLowerCase();
+            const selectedStatus = statusFilter.value.toLowerCase();
+            let visibleCount = 0;
+
+            rows.forEach(function (row) {
+                const searchableText = row.dataset.search || '';
+                const rowStatus = (row.dataset.status || '').toLowerCase();
+
+                const matchesSearch = searchableText.includes(query);
+                const matchesStatus = !selectedStatus || rowStatus === selectedStatus;
+                const isVisible = matchesSearch && matchesStatus;
+
+                row.classList.toggle('d-none', !isVisible);
+
+                if (isVisible) {
+                    visibleCount++;
+                }
+            });
+
+            if (noResults) {
+                noResults.classList.toggle('d-none', visibleCount > 0 || initialCount === 0);
+            }
+
+            if (recordsCount) {
+                recordsCount.textContent = 'Showing ' + visibleCount +
+                    ' of ' + initialCount + ' blacklist entr' +
+                    (initialCount === 1 ? 'y' : 'ies');
+            }
+        }
+
+        searchInput.addEventListener('input', filterBlacklist);
+        statusFilter.addEventListener('change', filterBlacklist);
+    }
+
+    function getData(button, key) {
+        return button.getAttribute('data-' + key) || '';
+    }
+
+    const editModal = document.getElementById('editBlacklistModal');
+
+    if (editModal) {
+        editModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            document.getElementById('editBlacklistId').value = getData(button, 'id');
+            document.getElementById('editVehicleNumber').value = getData(button, 'vehicle');
+            document.getElementById('editPersonName').value = getData(button, 'person');
+            document.getElementById('editReason').value = getData(button, 'reason');
+            document.getElementById('editStatus').value = getData(button, 'status');
+        });
+    }
+
+    const reviewModal = document.getElementById('reviewBlacklistModal');
+
+    if (reviewModal) {
+        reviewModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            document.getElementById('reviewId').textContent = getData(button, 'id') || '—';
+            document.getElementById('reviewVehicle').textContent = getData(button, 'vehicle') || 'Not specified';
+            document.getElementById('reviewPerson').textContent = getData(button, 'person') || 'Not specified';
+            document.getElementById('reviewReason').textContent = getData(button, 'reason') || 'No reason provided';
+            document.getElementById('reviewStatus').textContent =
+                getData(button, 'status').replace(/^\w/, function (c) { return c.toUpperCase(); }) || 'Unknown';
+            document.getElementById('reviewCreated').textContent = getData(button, 'created') || 'Not available';
+        });
+    }
+
+    const removeModal = document.getElementById('removeBlacklistModal');
+
+    if (removeModal) {
+        removeModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            if (!button) return;
+
+            document.getElementById('removeBlacklistId').value = getData(button, 'id');
+            document.getElementById('removeBlacklistVehicle').textContent =
+                getData(button, 'vehicle') || 'Person-only restriction';
+            document.getElementById('removeBlacklistPerson').textContent =
+                getData(button, 'person') || 'Person not specified';
+        });
+    }
+
+    const addModal = document.getElementById('addBlacklistModal');
+
+    if (addModal) {
+        addModal.addEventListener('show.bs.modal', function () {
+            const form = addModal.querySelector('form');
+            if (form) form.reset();
+        });
+    }
+});
+</script>
+{% endblock %}

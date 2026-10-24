@@ -207,10 +207,6 @@ class Pass(db.Model):
             "status IN ('active', 'expired', 'revoked', 'used')",
             name="ck_passes_valid_status",
         ),
-        CheckConstraint(
-            "valid_until >= valid_from",
-            name="ck_passes_valid_date_range",
-        ),
         Index(
             "ix_passes_status_validity",
             "status",

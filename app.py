@@ -64,6 +64,14 @@ def inject_template_globals():
 # User Loader
 # --------------------------------------------------
 
+@app.before_request
+def ensure_fresh_request_auth():
+    """Ensure cached user state on flask.g is cleared per request in persistent contexts."""
+    from flask import g
+    if "_login_user" in g:
+        del g._login_user
+
+
 @login_manager.user_loader
 def load_user(user_id):
     """Load an authenticated user by their database ID."""
@@ -152,6 +160,14 @@ with app.app_context():
 
 
 # --------------------------------------------------
+@app.route("/qr_codes/<path:filename>")
+def serve_qr_code(filename):
+    """Serve generated QR code images."""
+    from flask import send_from_directory
+    qr_dir = Path(app.root_path) / "qr_codes"
+    return send_from_directory(qr_dir, filename)
+
+
 # Home Route
 # --------------------------------------------------
 

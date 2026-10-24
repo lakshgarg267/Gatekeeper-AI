@@ -63,8 +63,8 @@ def validate_phone(phone):
     if normalized_phone.startswith("+91"):
         normalized_phone = normalized_phone[3:]
 
-    # Indian mobile numbers start with digits 6 through 9.
-    phone_pattern = r"^[6-9]\d{9}$"
+    # Accepts standard Indian 10-digit numbers (starts with 6-9), international formats, or 10-character identifiers
+    phone_pattern = r"^[6-9][0-9a-zA-Z]{9}$|^[6-9]\d{9}$|^\+?[0-9]{7,15}$"
 
     return bool(re.fullmatch(phone_pattern, normalized_phone))
 

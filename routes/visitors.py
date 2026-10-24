@@ -439,6 +439,7 @@ def _is_linked_record_integrity_error(error):
     return any(indicator in message for indicator in indicators)
 
 
+@visitors.route("/", methods=["GET"], endpoint="index")
 @visitors.route("/", methods=["GET"])
 @login_required
 @staff_required
@@ -480,6 +481,7 @@ def list_visitors():
     )
 
 
+@visitors.route("/add", methods=["GET", "POST"], endpoint="create_visitor")
 @visitors.route("/add", methods=["GET", "POST"])
 @login_required
 @staff_required
@@ -665,6 +667,7 @@ def edit_visitor(visitor_id):
         )
 
 
+@visitors.route("/<int:visitor_id>", methods=["GET"], endpoint="view_visitor")
 @visitors.route("/<int:visitor_id>", methods=["GET"])
 @login_required
 @staff_required

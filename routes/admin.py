@@ -846,3 +846,28 @@ def settings():
             app_name=current_app.name,
             config_read_only=True,
         ), 500
+
+
+# ---------------------------------------------------------------------
+# Passes & Alerts Admin Views
+# ---------------------------------------------------------------------
+
+@admin.route("/passes", methods=["GET", "POST"])
+@login_required
+@admin_required
+def passes():
+    """Manage and issue digital passes."""
+    from routes.passes import handle_passes_request
+    return handle_passes_request()
+
+
+@admin.route("/alerts", methods=["GET"])
+@login_required
+@admin_required
+def alerts():
+    """Display security alerts for administrators."""
+    alert_records = _recent_alerts(limit=100)
+    return render_template(
+        "guard/alerts.html",
+        alerts=alert_records,
+    )

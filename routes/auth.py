@@ -37,7 +37,7 @@ def _get_dashboard_url(user):
 @auth.route("/login", methods=["GET", "POST"])
 def login():
     """Authenticate an admin or guard account."""
-    if current_user.is_authenticated:
+    if request.method == "GET" and current_user.is_authenticated:
         dashboard_url = _get_dashboard_url(current_user)
 
         if dashboard_url:
@@ -48,7 +48,10 @@ def login():
         return redirect(url_for("auth.login"))
 
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
+        if current_user.is_authenticated:
+            logout_user()
+
+        email = (request.form.get("email") or request.form.get("username") or "").strip().lower()
         password = request.form.get("password", "")
 
         if not email or not password:

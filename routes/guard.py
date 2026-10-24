@@ -773,6 +773,7 @@ def dashboard():
 # QR scanning
 # ---------------------------------------------------------------------
 
+@guard.route("/scan-qr", methods=["GET"], endpoint="scan")
 @guard.route("/scan-qr", methods=["GET"])
 @login_required
 @staff_required
@@ -791,6 +792,7 @@ def scan_qr():
 # Vehicle verification
 # ---------------------------------------------------------------------
 
+@guard.route("/vehicle-check", methods=["GET"], endpoint="verify_vehicle")
 @guard.route("/vehicle-check", methods=["GET"])
 @login_required
 @staff_required

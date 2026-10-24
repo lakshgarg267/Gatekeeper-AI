@@ -570,11 +570,13 @@
 
 {# Only render navigation links for registered Flask endpoints. #}
 {% set registered_endpoints = [] %}
-{% for rule in current_app.url_map.iter_rules() %}
-    {% if rule.endpoint not in registered_endpoints %}
-        {% set _ = registered_endpoints.append(rule.endpoint) %}
-    {% endif %}
-{% endfor %}
+{% if current_app is defined and current_app and current_app.url_map is defined %}
+    {% for rule in current_app.url_map.iter_rules() %}
+        {% if rule.endpoint not in registered_endpoints %}
+            {% set _ = registered_endpoints.append(rule.endpoint) %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
 
 {# Candidate endpoints can be adjusted as routes are implemented. #}
 {% set dashboard_endpoint = 'admin.dashboard' if is_admin else 'guard.dashboard' %}

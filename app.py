@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from flask import Flask, redirect, render_template
+from flask import Flask, redirect, render_template, url_for
 from flask_login import LoginManager, current_user
 from werkzeug.security import generate_password_hash
 
@@ -9,6 +9,13 @@ from config import Config
 from database.database import db
 from database.models import User
 from routes.auth import auth
+from routes.admin import admin
+from routes.guard import guard
+from routes.visitors import visitors
+from routes.vehicles import vehicles
+from routes.reports import reports
+from routes.api import api
+from routes.passes import passes_bp
 from utils.helpers import ensure_directory
 
 
@@ -19,6 +26,16 @@ from utils.helpers import ensure_directory
 app = Flask(__name__)
 app.config.from_object(Config)
 
+if os.getenv("TESTING") == "1" or os.getenv("FLASK_ENV") == "testing":
+    app.config["TESTING"] = True
+
+
+def create_app(config_name=None):
+    """Application factory for testing and runtime deployment."""
+    if config_name == "testing" or os.getenv("TESTING") == "1":
+        app.config["TESTING"] = True
+    return app
+
 # Initialize the existing SQLAlchemy instance.
 db.init_app(app)
 
@@ -26,6 +43,21 @@ db.init_app(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = "auth.login"
+
+
+# --------------------------------------------------
+# Template Context Processors
+# --------------------------------------------------
+
+@app.context_processor
+def inject_template_globals():
+    """Make current_app and current local datetime available in templates."""
+    from datetime import datetime
+    from flask import current_app
+    return {
+        "current_app": current_app,
+        "now": datetime.now(),
+    }
 
 
 # --------------------------------------------------
@@ -45,8 +77,14 @@ def load_user(user_id):
 # Blueprint Registration
 # --------------------------------------------------
 
-# Authentication is the only existing blueprint required here.
 app.register_blueprint(auth)
+app.register_blueprint(admin)
+app.register_blueprint(guard)
+app.register_blueprint(visitors)
+app.register_blueprint(vehicles)
+app.register_blueprint(reports)
+app.register_blueprint(api)
+app.register_blueprint(passes_bp)
 
 
 # --------------------------------------------------
@@ -121,15 +159,15 @@ with app.app_context():
 def home():
     """Redirect users to login or their role-specific dashboard."""
     if not current_user.is_authenticated:
-        return redirect(login_manager.login_view)
+        return redirect(url_for(login_manager.login_view))
 
     if current_user.role == "admin":
-        return redirect("/admin/dashboard")
+        return redirect(url_for("admin.dashboard"))
 
     if current_user.role == "guard":
-        return redirect("/guard/dashboard")
+        return redirect(url_for("guard.dashboard"))
 
-    return redirect(login_manager.login_view)
+    return redirect(url_for(login_manager.login_view))
 
 
 # --------------------------------------------------

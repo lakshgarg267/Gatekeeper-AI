@@ -36,6 +36,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 TEST_ROOT = Path(__file__).resolve().parent
 PROJECT_ROOT = TEST_ROOT.parent
 
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 os.environ["FLASK_ENV"] = "testing"
 os.environ["TESTING"] = "1"
 os.environ["WTF_CSRF_ENABLED"] = "0"
@@ -169,6 +172,9 @@ def db_and_models(application):
         except Exception:
             # No session/engine may have been initialized yet.
             pass
+
+        application.extensions.pop("sqlalchemy", None)
+        db.init_app(application)
 
         try:
             db.create_all()

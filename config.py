@@ -27,7 +27,9 @@ class Config:
     DATABASE_PATH = DATABASE_DIR / "gatekeeper.db"
 
     SQLALCHEMY_DATABASE_URI = (
-        f"sqlite:///{DATABASE_PATH.as_posix()}"
+        os.getenv("SQLALCHEMY_DATABASE_URI")
+        or os.getenv("DATABASE_URL")
+        or f"sqlite:///{DATABASE_PATH.as_posix()}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 

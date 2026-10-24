@@ -289,6 +289,7 @@ def _set_vehicle_status_from_blacklist(vehicle, normalized_number):
 # Vehicle listing and search
 # ---------------------------------------------------------------------
 
+@vehicles.route("/", methods=["GET"], endpoint="index")
 @vehicles.route("/", methods=["GET"])
 @login_required
 @staff_required
@@ -344,6 +345,7 @@ def list_vehicles():
 # Add vehicle
 # ---------------------------------------------------------------------
 
+@vehicles.route("/add", methods=["GET", "POST"], endpoint="create_vehicle")
 @vehicles.route("/add", methods=["GET", "POST"])
 @login_required
 @staff_required

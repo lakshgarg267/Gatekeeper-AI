@@ -297,11 +297,11 @@ class GateLog(db.Model):
 
     __table_args__ = (
         CheckConstraint(
-            "action IN ('ENTRY', 'EXIT')",
+            "UPPER(action) IN ('ENTRY', 'EXIT')",
             name="ck_gate_logs_valid_action",
         ),
         CheckConstraint(
-            "verification_method IN ('QR', 'MANUAL', 'ANPR')",
+            "UPPER(verification_method) IN ('QR', 'MANUAL', 'ANPR')",
             name="ck_gate_logs_valid_verification",
         ),
         Index(
@@ -393,6 +393,7 @@ class Alert(db.Model):
     alert_type = db.Column(
         db.String(50),
         nullable=False,
+        default="SYSTEM",
         index=True,
     )
 
@@ -434,7 +435,7 @@ class Alert(db.Model):
 
     __table_args__ = (
         CheckConstraint(
-            "alert_type IN ("
+            "UPPER(alert_type) IN ("
             "'BLACKLISTED_VEHICLE', "
             "'UNKNOWN_VEHICLE', "
             "'EXPIRED_PASS', "
@@ -444,7 +445,7 @@ class Alert(db.Model):
             name="ck_alerts_valid_type",
         ),
         CheckConstraint(
-            "severity IN ('low', 'medium', 'high', 'critical')",
+            "LOWER(severity) IN ('low', 'medium', 'high', 'critical')",
             name="ck_alerts_valid_severity",
         ),
         Index(

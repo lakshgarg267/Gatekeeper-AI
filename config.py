@@ -14,10 +14,9 @@ class Config:
     """Central configuration for the GateKeeper AI Flask application."""
 
     # Flask security configuration
-    SECRET_KEY = os.getenv(
-        "SECRET_KEY",
-        "dev-secret-key-change-before-production"
-    )
+    SECRET_KEY = os.getenv("SECRET_KEY") or os.urandom(32)
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
 
     # Project root
     PROJECT_ROOT = BASE_DIR
@@ -50,6 +49,11 @@ class Config:
 
     # QR code configuration
     QR_CODE_FOLDER = PROJECT_ROOT / "qr_codes"
+
+    DEFAULT_GATE = os.getenv("DEFAULT_GATE", "Main Gate")
+    CAMERA_DEVICE_INDEX = int(os.getenv("CAMERA_DEVICE_INDEX", "0"))
+    CAMERA_RTSP_URL = os.getenv("CAMERA_RTSP_URL")
+    ANPR_MIN_CONFIDENCE = float(os.getenv("ANPR_MIN_CONFIDENCE", "0.65"))
 
     # Report configuration
     REPORT_FOLDER = PROJECT_ROOT / "reports" / "generated"

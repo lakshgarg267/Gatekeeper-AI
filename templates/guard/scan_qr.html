@@ -500,7 +500,7 @@
                                 <h3>Camera Scanner Ready</h3>
                                 <p class="mb-0">
                                     Start the scanner to request camera access.
-                                    The live video area is prepared for future QR decoding integration.
+                                    The camera will verify QR passes through the server.
                                 </p>
                             </div>
 
@@ -549,6 +549,13 @@
 
                     </div>
 
+                    <label class="form-label mt-3 mb-1" for="camera-device-select">
+                        Camera
+                    </label>
+                    <select class="form-select" id="camera-device-select" hidden>
+                        <option value="">Default camera</option>
+                    </select>
+
                     <div class="loading-panel mt-3" id="scanner-loading"
                          role="status" aria-live="polite">
                         <span class="spinner-border" aria-hidden="true"></span>
@@ -558,7 +565,7 @@
                     <div class="notice notice-warning mt-3 mb-0"
                          id="camera-warning" role="alert" hidden>
                         <i class="fas fa-exclamation-triangle me-2"></i>
-                        <strong>Camera unavailable.</strong>
+                        <strong>Camera notice.</strong>
                         Check browser camera permission and ensure the page is
                         served over HTTPS or localhost. You can still enter a pass
                         number manually.
@@ -847,6 +854,18 @@
         </div>
     </div>
 
+    <form id="entry-record-form" method="POST" action="{{ url_for('guard.entry') }}" hidden>
+        <input type="hidden" name="verification_method" id="entry-method" value="QR">
+        <input type="hidden" name="qr_payload" id="entry-qr-payload">
+        <input type="hidden" name="pass_number" id="entry-pass-number">
+        <input type="hidden" name="gate" value="{{ gate or current_user.assigned_gate or 'Main Gate' }}">
+        <input type="hidden" name="confirm_entry" value="1">
+        <input type="hidden" name="submission_token" value="{{ submission_token }}">
+        <button type="submit" class="btn btn-success btn-lg w-100" id="record-entry-button" hidden>
+            <i class="fas fa-door-open me-2"></i>Record Entry
+        </button>
+    </form>
+
     <div class="d-flex flex-column flex-sm-row justify-content-between
                 align-items-sm-center gap-2 small muted mt-4">
         <span>
@@ -867,22 +886,6 @@
 (function () {
     "use strict";
 
-    /*
-     * GateKeeper AI - QR Pass Verification UI
-     *
-     * Prepared for a future qr_scanner.js integration.
-     *
-     * This file does NOT decode QR codes or implement a verification API.
-     * The camera preview only requests permission and displays the video.
-     *
-     * Integrate the trusted Member 4 backend by connecting:
-     *   1. QR decoding -> pass number
-     *   2. Pass number -> server-side verification
-     *   3. Server response -> renderVerificationResult()
-     *
-     * Never accept a client-side QR value as proof of authorization.
-     */
-
     const $ = (id) => document.getElementById(id);
 
     const video = $("qr-video");
@@ -895,14 +898,20 @@
     const scannerLoadingText = $("scanner-loading-text");
     const cameraStateText = $("camera-state-text");
     const cameraIndicatorDot = $("camera-indicator-dot");
+    const cameraSelect = $("camera-device-select");
 
     const manualForm = $("manual-pass-form");
     const passInput = $("pass-number");
     const verifyButton = $("verify-pass-btn");
     const verificationLoading = $("verification-loading");
+    const entryRecordForm = $("entry-record-form");
+    const recordEntryButton = $("record-entry-button");
 
     let mediaStream = null;
     let isVerifying = false;
+    let barcodeDetector = null;
+    let scanFrameHandle = null;
+    let selectedCameraId = "";
 
     function setHidden(element, hidden) {
         if (element) element.hidden = hidden;
@@ -957,6 +966,10 @@
     }
 
     function stopScanner() {
+        if (scanFrameHandle !== null) {
+            cancelAnimationFrame(scanFrameHandle);
+            scanFrameHandle = null;
+        }
         if (mediaStream) {
             mediaStream.getTracks().forEach(function (track) {
                 track.stop();
@@ -973,11 +986,6 @@
         showScannerLoading(false);
         setScannerStatus(false, "Scanner Stopped");
 
-        /*
-         * Future integration:
-         * qr_scanner.js should stop its decoder/listeners here as well.
-         */
-        document.dispatchEvent(new CustomEvent("gatekeeper:qr-scanner-stopped"));
     }
 
     async function startScanner() {
@@ -998,15 +1006,21 @@
         showScannerLoading(true, "Requesting camera permission...");
 
         try {
+            const videoConstraints = {
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            };
+            if (selectedCameraId) {
+                videoConstraints.deviceId = { exact: selectedCameraId };
+            } else {
+                videoConstraints.facingMode = { ideal: "environment" };
+            }
             mediaStream = await navigator.mediaDevices.getUserMedia({
                 audio: false,
-                video: {
-                    facingMode: { ideal: "environment" },
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 }
-                }
+                video: videoConstraints
             });
 
+            await loadCameras();
             if (video) {
                 video.srcObject = mediaStream;
                 await video.play();
@@ -1014,17 +1028,14 @@
 
             showScannerLoading(false);
             setScannerStatus(true, "Camera Active");
-
-            /*
-             * Future qr_scanner.js can listen for this event, access
-             * document.getElementById("qr-video"), and attach its decoder.
-             * Starting the camera alone does not decode QR codes.
-             */
-            document.dispatchEvent(new CustomEvent("gatekeeper:qr-scanner-started", {
-                detail: {
-                    videoElement: video
-                }
-            }));
+            if (!("BarcodeDetector" in window)) {
+                setHidden(cameraWarning, false);
+                $("camera-warning").textContent =
+                    "This browser does not support QR detection. Use the manual pass number field.";
+                return;
+            }
+            barcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
+            scanForQr();
 
         } catch (error) {
             stopScanner();
@@ -1034,6 +1045,46 @@
             console.error("QR scanner camera initialization failed:", error);
         } finally {
             showScannerLoading(false);
+        }
+
+        async function loadCameras() {
+            if (!cameraSelect || !navigator.mediaDevices.enumerateDevices) return;
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const cameras = devices.filter(function (device) {
+                    return device.kind === "videoinput";
+                });
+                const activeTrack = mediaStream && mediaStream.getVideoTracks()[0];
+                const activeDeviceId = activeTrack
+                    ? activeTrack.getSettings().deviceId
+                    : "";
+                cameraSelect.replaceChildren();
+                cameras.forEach(function (camera, index) {
+                    const option = document.createElement("option");
+                    option.value = camera.deviceId;
+                    option.textContent = camera.label || "Camera " + (index + 1);
+                    cameraSelect.appendChild(option);
+                });
+                cameraSelect.hidden = cameras.length < 2;
+                selectedCameraId = selectedCameraId || activeDeviceId || "";
+                cameraSelect.value = selectedCameraId;
+            } catch (error) {
+                console.error("Could not list available cameras:", error);
+            }
+        }
+
+        async function scanForQr() {
+            if (!barcodeDetector || !video || !mediaStream || isVerifying) return;
+            try {
+                const codes = await barcodeDetector.detect(video);
+                if (codes.length && codes[0].rawValue) {
+                    await verifyQrPayload(codes[0].rawValue);
+                    return;
+                }
+            } catch (error) {
+                console.error("QR frame detection failed:", error);
+            }
+            scanFrameHandle = requestAnimationFrame(scanForQr);
         }
     }
 
@@ -1056,81 +1107,46 @@
             "Scan a QR code or enter a pass number to check authorization.";
 
         $("result-status-badge").textContent = "Awaiting Scan";
+        if (entryRecordForm) entryRecordForm.hidden = true;
+        if (recordEntryButton) recordEntryButton.hidden = true;
 
         hideMessages();
     }
 
-    /*
-     * Render a trusted response returned by the Flask verification API.
-     *
-     * Expected response shape:
-     * {
-     *   valid: true,
-     *   expired: false,
-     *   pass_number: "GK-2026-00125",
-     *   visitor: "Visitor Name",
-     *   vehicle: "UP14AB1234",
-     *   valid_from: "...",
-     *   valid_until: "...",
-     *   status: "Active",
-     *   access_granted: true,
-     *   message: "Pass verified successfully"
-     * }
-     *
-     * Align property names with Member 4's actual API contract.
-     */
-    function renderVerificationResult(data) {
+    function renderVerificationResult(response, verificationMethod, payload) {
         resetResult();
 
         const banner = $("access-result-banner");
         const decisionIcon = $("access-result-icon");
         const title = $("access-result-title");
         const description = $("access-result-description");
+        const data = response.data || {};
+        const allowed = response.decision === "ALLOW";
 
-        $("result-pass-number").textContent = data.pass_number || "—";
-        $("result-visitor").textContent = data.visitor || "—";
-        $("result-vehicle").textContent = data.vehicle || "—";
+        $("result-pass-number").textContent = data.pass_number || payload || "—";
+        $("result-visitor").textContent = data.visitor_name || "—";
+        $("result-vehicle").textContent = data.vehicle_number || "—";
         $("result-valid-from").textContent = data.valid_from || "—";
         $("result-valid-until").textContent = data.valid_until || "—";
-        $("result-pass-status").textContent = data.status || "Unknown";
+        $("result-pass-status").textContent = data.pass_status || "Unknown";
         $("result-verified-at").textContent = new Date().toLocaleString();
 
-        /*
-         * An expired or invalid pass must never receive ACCESS GRANTED,
-         * even if the client response contains conflicting properties.
-         */
-        if (data.expired === true) {
-            banner.className = "result-banner denied";
-            decisionIcon.innerHTML = '<i class="fas fa-clock"></i>';
-            title.textContent = "ACCESS DENIED";
-            description.textContent =
-                data.message || "This pass has expired.";
-            $("result-status-badge").textContent = "Expired";
-            setHidden($("expired-pass-warning"), false);
-            return;
+        if (entryRecordForm) {
+            entryRecordForm.hidden = !allowed;
+            if (recordEntryButton) recordEntryButton.hidden = !allowed;
+            $("entry-method").value = verificationMethod;
+            $("entry-qr-payload").value =
+                verificationMethod === "QR" ? payload : "";
+            $("entry-pass-number").value =
+                verificationMethod === "MANUAL" ? payload : "";
         }
 
-        if (data.valid !== true) {
-            banner.className = "result-banner denied";
-            decisionIcon.innerHTML = '<i class="fas fa-times-circle"></i>';
-            title.textContent = "ACCESS DENIED";
-            description.textContent =
-                data.message || "The pass is invalid or could not be verified.";
-            $("result-status-badge").textContent = "Invalid";
-            setHidden($("invalid-pass-warning"), false);
-            return;
-        }
-
-        /*
-         * A pass being valid is not necessarily sufficient to permit entry.
-         * The backend must explicitly return access_granted: true.
-         */
-        if (data.access_granted === true) {
+        if (allowed) {
             banner.className = "result-banner granted";
             decisionIcon.innerHTML = '<i class="fas fa-check-circle"></i>';
             title.textContent = "ACCESS GRANTED";
             description.textContent =
-                data.message || "The backend authorized access.";
+                response.message || "The backend authorized access.";
             $("result-status-badge").textContent = "Authorized";
             return;
         }
@@ -1139,18 +1155,20 @@
         decisionIcon.innerHTML = '<i class="fas fa-ban"></i>';
         title.textContent = "ACCESS DENIED";
         description.textContent =
-            data.message || "The pass has not been authorized for entry.";
-        $("result-status-badge").textContent = "Not Authorized";
+            response.message || "The pass has not been authorized for entry.";
+        $("result-status-badge").textContent =
+            response.decision === "REVIEW_REQUIRED" ? "Manual Review" : "Denied";
+        setHidden(
+            $("expired-pass-warning"),
+            !/expired|outside.*validity|not yet valid/i.test(response.message || "")
+        );
+        setHidden(
+            $("invalid-pass-warning"),
+            /expired|outside.*validity|not yet valid/i.test(response.message || "")
+        );
     }
 
-    /*
-     * API integration placeholder.
-     *
-     * Replace this function with the actual endpoint supplied by Member 4.
-     * Do not guess a Flask endpoint or mark a pass as valid without a
-     * successful response from the trusted verification service.
-     */
-    async function verifyPass(passNumber) {
+    async function requestVerification(endpoint, requestBody, method, payload) {
         if (isVerifying) return;
 
         isVerifying = true;
@@ -1168,51 +1186,17 @@
         }
 
         try {
-            /*
-             * BACKEND INTEGRATION REQUIRED:
-             *
-             * Example only — use the real endpoint and request schema
-             * agreed with Member 4:
-             *
-             * const response = await fetch("/guard/api/verify-pass", {
-             *     method: "POST",
-             *     headers: {
-             *         "Content-Type": "application/json"
-             *     },
-             *     body: JSON.stringify({ pass_number: passNumber })
-             * });
-             *
-             * if (!response.ok) {
-             *     throw new Error("Verification service unavailable.");
-             * }
-             *
-             * const data = await response.json();
-             * renderVerificationResult(data);
-             *
-             * Until the real endpoint is connected, do not display
-             * fabricated pass details or authorization decisions.
-             */
-
-            setHidden($("verification-error"), false);
-            $("verification-error-text").textContent =
-                "Backend verification is not connected yet. Connect this page " +
-                "to Member 4's trusted Flask verification endpoint.";
-
-            $("result-pass-number").textContent = passNumber;
-            $("result-pass-status").textContent = "Not verified";
-            $("result-verified-at").textContent = new Date().toLocaleString();
-
-            const banner = $("access-result-banner");
-            banner.className = "result-banner pending";
-
-            $("access-result-icon").innerHTML =
-                '<i class="fas fa-plug"></i>';
-            $("access-result-title").textContent = "VERIFICATION UNAVAILABLE";
-            $("access-result-description").textContent =
-                "No trusted verification response was received.";
-
-            $("result-status-badge").textContent = "Not Connected";
-
+            const apiResponse = await fetch(endpoint, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(requestBody)
+            });
+            const response = await apiResponse.json();
+            if (!apiResponse.ok && !response.decision) {
+                throw new Error(response.message || "Verification request failed.");
+            }
+            renderVerificationResult(response, method, payload);
         } catch (error) {
             console.error("Pass verification failed:", error);
 
@@ -1230,6 +1214,7 @@
                 "Check the verification service before proceeding.";
 
             $("result-status-badge").textContent = "Unavailable";
+            if (entryRecordForm) entryRecordForm.hidden = true;
 
         } finally {
             isVerifying = false;
@@ -1244,6 +1229,25 @@
                     '<i class="fas fa-shield-alt me-2"></i>Verify Pass';
             }
         }
+
+        function verifyPass(passNumber) {
+            return requestVerification(
+                "{{ url_for('api.verify_pass') }}",
+                { pass_number: passNumber },
+                "MANUAL",
+                passNumber
+            );
+        }
+
+        function verifyQrPayload(payload) {
+            stopScanner();
+            return requestVerification(
+                "{{ url_for('api.verify_qr') }}",
+                { qr_payload: payload },
+                "QR",
+                payload
+            );
+        }
     }
 
     if (startButton) {
@@ -1252,6 +1256,16 @@
 
     if (stopButton) {
         stopButton.addEventListener("click", stopScanner);
+    }
+
+    if (cameraSelect) {
+        cameraSelect.addEventListener("change", function () {
+            selectedCameraId = cameraSelect.value;
+            if (mediaStream) {
+                stopScanner();
+                startScanner();
+            }
+        });
     }
 
     if (manualForm) {
@@ -1307,20 +1321,6 @@
 
     updateClock();
     window.setInterval(updateClock, 1000);
-
-    /*
-     * qr_scanner.js integration contract:
-     *
-     * - Use #qr-video as the video source.
-     * - Attach QR decoding after the gatekeeper:qr-scanner-started event.
-     * - Stop decoding on gatekeeper:qr-scanner-stopped.
-     * - When a QR is decoded, extract its pass number and call the real
-     *   verification API.
-     * - Pass the trusted JSON response to renderVerificationResult().
-     *
-     * For a separate script to call this function, expose a controlled
-     * integration hook after your scanner/API contract is finalized.
-     */
 
     window.addEventListener("beforeunload", stopScanner);
 

@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from database.database import db
 from database.models import Vehicle, Blacklist
-from utils.decorators import admin_required, staff_required
+from utils.decorators import admin_required, module_required, staff_required
 from utils.validators import normalize_vehicle_number
 
 
@@ -293,6 +293,7 @@ def _set_vehicle_status_from_blacklist(vehicle, normalized_number):
 @vehicles.route("/", methods=["GET"])
 @login_required
 @staff_required
+@module_required("vehicle_management")
 def list_vehicles():
     """List vehicles, supporting search and status filtering."""
     search_query = (request.args.get("q") or "").strip()
@@ -349,6 +350,7 @@ def list_vehicles():
 @vehicles.route("/add", methods=["GET", "POST"])
 @login_required
 @staff_required
+@module_required("vehicle_management")
 def add_vehicle():
     """Register a vehicle. Only administrators may create records."""
     if not _is_admin():
@@ -440,6 +442,7 @@ def add_vehicle():
 @vehicles.route("/<int:vehicle_id>/edit", methods=["GET", "POST"])
 @login_required
 @staff_required
+@module_required("vehicle_management")
 def edit_vehicle(vehicle_id):
     """Update vehicle details. Only administrators may edit records."""
     vehicle = _find_vehicle(vehicle_id)
@@ -548,6 +551,7 @@ def edit_vehicle(vehicle_id):
 @vehicles.route("/<int:vehicle_id>", methods=["GET"])
 @login_required
 @staff_required
+@module_required("vehicle_management")
 def vehicle_details(vehicle_id):
     """Display a vehicle's details and current blacklist information."""
     vehicle = _find_vehicle(vehicle_id)
@@ -582,6 +586,7 @@ def vehicle_details(vehicle_id):
 @vehicles.route("/<int:vehicle_id>/blacklist", methods=["POST"])
 @login_required
 @staff_required
+@admin_required
 def blacklist_vehicle(vehicle_id):
     """
     Blacklist a vehicle.
@@ -725,6 +730,7 @@ def blacklist_vehicle(vehicle_id):
 @vehicles.route("/<int:vehicle_id>/remove-blacklist", methods=["POST"])
 @login_required
 @staff_required
+@admin_required
 def remove_blacklist(vehicle_id):
     """
     Deactivate active blacklist records for a vehicle.
@@ -824,6 +830,7 @@ def remove_blacklist(vehicle_id):
 @vehicles.route("/blacklist", methods=["GET"])
 @login_required
 @staff_required
+@admin_required
 def blacklist_list():
     """Display blacklist records with search and status filtering."""
     search_query = (request.args.get("q") or "").strip()

@@ -21,6 +21,7 @@ from database.database import db
 from database.models import Blacklist, Pass, Vehicle, Visitor
 from services.pass_service import (
     check_pass_validity,
+    consume_pass_scan,
     get_pass_by_number,
 )
 from services.qr_service import parse_qr_payload
@@ -44,12 +45,20 @@ def _response(
     vehicle: Vehicle | None = None,
 ) -> dict[str, Any]:
     """Build a consistent verification response."""
+    valid_from = getattr(pass_obj, "valid_from", None)
+    valid_until = getattr(pass_obj, "valid_until", None)
     return {
         "success": decision == ALLOW,
         "decision": decision,
         "message": message,
         "pass_id": getattr(pass_obj, "id", None),
+        "pass_number": getattr(pass_obj, "pass_number", None),
+        "pass_status": getattr(pass_obj, "status", None),
+        "pass_gate": getattr(pass_obj, "gate", None),
+        "valid_from": valid_from.isoformat() if valid_from else None,
+        "valid_until": valid_until.isoformat() if valid_until else None,
         "visitor_id": getattr(visitor, "id", None),
+        "visitor_name": getattr(visitor, "name", None),
         "vehicle_id": getattr(vehicle, "id", None),
         "vehicle_number": getattr(vehicle, "vehicle_number", None),
     }
@@ -149,6 +158,7 @@ def _validate_vehicle(vehicle: Vehicle) -> tuple[bool, str]:
 def _validate_pass(
     pass_obj: Pass,
     expected_vehicle: Vehicle | None = None,
+    expected_gate: str | None = None,
 ) -> dict[str, Any]:
     """
     Apply common pass, visitor, and linked-vehicle authorization checks.
@@ -169,6 +179,16 @@ def _validate_pass(
                 else "Unable to validate pass."
             )
             return _response(DENY, reason, pass_obj, visitor, vehicle)
+
+        pass_gate = (getattr(pass_obj, "gate", None) or "").strip().casefold()
+        if pass_gate and expected_gate and pass_gate != expected_gate.strip().casefold():
+            return _response(
+                DENY,
+                "Pass is not valid for this gate.",
+                pass_obj,
+                visitor,
+                vehicle,
+            )
 
         visitor = _get_visitor(pass_obj)
 
@@ -249,7 +269,11 @@ def _validate_pass(
         )
 
 
-def verify_qr_pass(qr_payload: str) -> dict[str, Any]:
+def verify_qr_pass(
+    qr_payload: str,
+    gate: str | None = None,
+    consume_scan: bool = False,
+) -> dict[str, Any]:
     """
     Verify a QR payload against its stored authorization token.
 
@@ -279,7 +303,17 @@ def verify_qr_pass(qr_payload: str) -> dict[str, Any]:
         if pass_obj is None:
             return _response(DENY, "QR token is unknown or has been revoked.")
 
-        return _validate_pass(pass_obj)
+        result = _validate_pass(pass_obj, expected_gate=gate)
+        if result["decision"] == ALLOW and consume_scan:
+            if not consume_pass_scan(pass_obj.id):
+                return _response(
+                    DENY,
+                    "Pass scan limit has been exceeded.",
+                    pass_obj,
+                    _get_visitor(pass_obj),
+                    _get_linked_vehicle(pass_obj),
+                )
+        return result
 
     except SQLAlchemyError:
         logger.exception("Database error during QR pass verification.")
@@ -296,7 +330,10 @@ def verify_qr_pass(qr_payload: str) -> dict[str, Any]:
         )
 
 
-def verify_manual_pass(pass_number: str) -> dict[str, Any]:
+def verify_manual_pass(
+    pass_number: str,
+    gate: str | None = None,
+) -> dict[str, Any]:
     """
     Verify a pass using its human-readable pass number.
 
@@ -312,7 +349,7 @@ def verify_manual_pass(pass_number: str) -> dict[str, Any]:
         if pass_obj is None:
             return _response(DENY, "Pass number was not found.")
 
-        return _validate_pass(pass_obj)
+        return _validate_pass(pass_obj, expected_gate=gate)
 
     except SQLAlchemyError:
         logger.exception("Database error during manual pass verification.")
@@ -333,6 +370,7 @@ def verify_vehicle_number(
     vehicle_number: str,
     confidence: float | None = None,
     pass_number: str | None = None,
+    gate: str | None = None,
 ) -> dict[str, Any]:
     """
     Verify a registered vehicle and its required pass authorization.
@@ -429,7 +467,11 @@ def verify_vehicle_number(
                     vehicle=vehicle,
                 )
 
-            return _validate_pass(pass_obj, expected_vehicle=vehicle)
+            return _validate_pass(
+                pass_obj,
+                expected_vehicle=vehicle,
+                expected_gate=gate,
+            )
 
         # No pass identifier was supplied. Search only passes explicitly
         # linked to this vehicle and evaluate each against the common checks.
@@ -447,7 +489,11 @@ def verify_vehicle_number(
             )
 
         for pass_obj in linked_passes:
-            result = _validate_pass(pass_obj, expected_vehicle=vehicle)
+            result = _validate_pass(
+                pass_obj,
+                expected_vehicle=vehicle,
+                expected_gate=gate,
+            )
 
             if result["decision"] == ALLOW:
                 return result
@@ -476,6 +522,7 @@ def verify_vehicle_number(
 def verify_anpr_result(
     detection_result: dict[str, Any],
     pass_number: str | None = None,
+    gate: str | None = None,
 ) -> dict[str, Any]:
     """
     Verify the output of the vehicle detection pipeline.
@@ -534,4 +581,5 @@ def verify_anpr_result(
         vehicle_number=vehicle_number,
         confidence=confidence_value,
         pass_number=pass_number,
+        gate=gate,
     )

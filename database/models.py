@@ -9,6 +9,7 @@ The SQLAlchemy instance is imported from database/database.py.
 No additional SQLAlchemy instance or Flask application is created here.
 """
 
+import json
 from datetime import datetime, timezone
 
 from flask_login import UserMixin
@@ -38,6 +39,18 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, index=True)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    assigned_gate = db.Column(db.String(100), nullable=True, default="Main Gate")
+    permissions = db.Column(
+        db.Text,
+        nullable=False,
+        default='["dashboard","visitor_management","vehicle_management",'
+        '"qr_scanning","vehicle_verification","entry_recording",'
+        '"exit_recording","alerts","reports","pass_verification"]',
+    )
+    valid_from = db.Column(db.DateTime(timezone=True), nullable=True)
+    valid_until = db.Column(db.DateTime(timezone=True), nullable=True)
+    max_scans = db.Column(db.Integer, nullable=True)
+    scan_count = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(
         db.DateTime(timezone=True),
         nullable=False,
@@ -56,6 +69,16 @@ class User(UserMixin, db.Model):
             f"<User id={self.id} "
             f"email={self.email!r} role={self.role!r}>"
         )
+
+    def has_permission(self, permission):
+        """Check a guard's configured module permission."""
+        if self.role == "admin":
+            return True
+        try:
+            allowed = json.loads(self.permissions or "[]")
+        except (TypeError, ValueError):
+            return False
+        return isinstance(allowed, list) and permission in allowed
 
 
 class Visitor(db.Model):
@@ -176,6 +199,17 @@ class Pass(db.Model):
     )
 
     qr_code = db.Column(db.String(500), nullable=True)
+    entry_limit = db.Column(db.Integer, nullable=True, default=1)
+    entries_used = db.Column(db.Integer, nullable=False, default=0)
+    scan_limit = db.Column(db.Integer, nullable=True)
+    scans_used = db.Column(db.Integer, nullable=False, default=0)
+    gate = db.Column(db.String(100), nullable=True)
+    title = db.Column(db.String(120), nullable=False, default="VISITOR PASS")
+    institution_name = db.Column(db.String(150), nullable=True)
+    theme = db.Column(db.String(20), nullable=False, default="blue")
+    layout = db.Column(db.String(20), nullable=False, default="standard")
+    security_instructions = db.Column(db.String(500), nullable=True)
+    footer = db.Column(db.String(200), nullable=True)
 
     valid_from = db.Column(
         db.DateTime(timezone=True),
@@ -206,10 +240,6 @@ class Pass(db.Model):
         CheckConstraint(
             "status IN ('active', 'expired', 'revoked', 'used')",
             name="ck_passes_valid_status",
-        ),
-        CheckConstraint(
-            "valid_until >= valid_from",
-            name="ck_passes_valid_date_range",
         ),
         Index(
             "ix_passes_status_validity",
@@ -257,6 +287,9 @@ class GateLog(db.Model):
         nullable=True,
         index=True,
     )
+    pass_id = db.Column(db.Integer, nullable=True, index=True)
+    user_id = db.Column(db.Integer, nullable=True, index=True)
+    reason = db.Column(db.String(500), nullable=True)
 
     vehicle_number = db.Column(db.String(20), nullable=True, index=True)
     gate = db.Column(db.String(100), nullable=False)

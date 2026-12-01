@@ -1,8 +1,9 @@
 # routes/admin.py
 
 import logging
+import json
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
 from flask import (
     Blueprint,
@@ -37,6 +38,18 @@ admin = Blueprint("admin", __name__, url_prefix="/admin")
 logger = logging.getLogger(__name__)
 
 VALID_ROLES = {"admin", "guard"}
+GUARD_PERMISSIONS = (
+    "dashboard",
+    "visitor_management",
+    "vehicle_management",
+    "qr_scanning",
+    "vehicle_verification",
+    "entry_recording",
+    "exit_recording",
+    "alerts",
+    "reports",
+    "pass_verification",
+)
 
 # ---------------------------------------------------------------------
 # Helpers
@@ -295,6 +308,35 @@ def _user_form_values():
         "email": (request.form.get("email") or "").strip().lower(),
         "role": (request.form.get("role") or "").strip().lower(),
         "password": request.form.get("password") or "",
+        "assigned_gate": (request.form.get("assigned_gate") or "").strip(),
+        "permissions": request.form.getlist("permissions"),
+        "valid_from": (request.form.get("valid_from") or "").strip(),
+        "valid_until": (request.form.get("valid_until") or "").strip(),
+        "max_scans": (request.form.get("max_scans") or "").strip(),
+        "is_active": request.form.get("is_active") == "1",
+    }
+
+
+def _parse_user_datetime(value):
+    """Parse an optional ISO datetime; naive form values are stored as UTC."""
+    if not value:
+        return None
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is not None:
+        return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+    return parsed
+
+
+def _validated_user_access(data):
+    """Convert validated access settings into model-compatible values."""
+    max_scans = int(data["max_scans"]) if data["max_scans"] else None
+    return {
+        "assigned_gate": data["assigned_gate"] or None,
+        "permissions": json.dumps(data["permissions"]),
+        "valid_from": _parse_user_datetime(data["valid_from"]),
+        "valid_until": _parse_user_datetime(data["valid_until"]),
+        "max_scans": max_scans,
+        "is_active": data["is_active"],
     }
 
 
@@ -321,6 +363,30 @@ def _validate_user_fields(data, user_id=None, require_password=True):
             errors.append("Password must contain at least 8 characters.")
         elif len(data["password"]) > 1024:
             errors.append("Password is too long.")
+
+    if data["role"] == "guard" and not data["assigned_gate"]:
+        errors.append("A gate must be assigned to guard accounts.")
+    if data["assigned_gate"] and len(data["assigned_gate"]) > 100:
+        errors.append("Assigned gate must not exceed 100 characters.")
+    if any(permission not in GUARD_PERMISSIONS for permission in data["permissions"]):
+        errors.append("One or more selected permissions are not supported.")
+    if data["max_scans"]:
+        try:
+            if int(data["max_scans"]) < 1:
+                raise ValueError
+        except ValueError:
+            errors.append("Maximum scans must be a positive number or unlimited.")
+
+    parsed_datetimes = {}
+    for field in ("valid_from", "valid_until"):
+        try:
+            parsed_datetimes[field] = _parse_user_datetime(data[field])
+        except ValueError:
+            errors.append(f"{field.replace('_', ' ').title()} must be a valid date and time.")
+    start = parsed_datetimes.get("valid_from")
+    end = parsed_datetimes.get("valid_until")
+    if start and end and end <= start:
+        errors.append("Account end date must be later than its start date.")
 
     duplicate_query = User.query.filter(
         func.lower(func.trim(User.email)) == data["email"]
@@ -490,6 +556,7 @@ def users():
         role_filter=role_filter,
         status_filter=status_filter,
         valid_roles=sorted(VALID_ROLES),
+        guard_permissions=GUARD_PERMISSIONS,
     )
 
 
@@ -513,7 +580,7 @@ def add_user():
             email=data["email"],
             password_hash=generate_password_hash(data["password"]),
             role=data["role"],
-            is_active=True,
+            **_validated_user_access(data),
         )
 
         db.session.add(user)
@@ -567,7 +634,7 @@ def edit_user(user_id):
     if (
         user.is_active
         and current_role == "admin"
-        and data["role"] != "admin"
+        and (data["role"] != "admin" or not data["is_active"])
         and _active_admin_query().count() <= 1
     ):
         flash(
@@ -576,10 +643,21 @@ def edit_user(user_id):
         )
         return redirect(url_for("admin.users"))
 
+    if user.id == current_user.id and user.is_active and not data["is_active"]:
+        flash("You cannot deactivate your own account while logged in.", "danger")
+        return redirect(url_for("admin.users"))
+
     try:
         user.name = data["name"]
         user.email = data["email"]
         user.role = data["role"]
+        access_settings = _validated_user_access(data)
+        user.assigned_gate = access_settings["assigned_gate"]
+        user.permissions = access_settings["permissions"]
+        user.valid_from = access_settings["valid_from"]
+        user.valid_until = access_settings["valid_until"]
+        user.max_scans = access_settings["max_scans"]
+        user.is_active = access_settings["is_active"]
 
         if data["password"]:
             user.password_hash = generate_password_hash(data["password"])

@@ -19,7 +19,7 @@ import inspect as python_inspect
 import os
 import sys
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -144,6 +144,12 @@ def application(app_module):
     return _get_application(app_module)
 
 
+@pytest.fixture(autouse=True)
+def application_context(application):
+    with application.app_context():
+        yield
+
+
 @pytest.fixture(scope="session")
 def db_and_models(application):
     db, models = _load_models()
@@ -198,8 +204,9 @@ def db_and_models(application):
                 + ", ".join(sorted(missing))
             )
 
-        yield db, models, database_path
+    yield db, models, database_path
 
+    with application.app_context():
         db.session.remove()
         db.drop_all()
         db.engine.dispose()
@@ -215,11 +222,11 @@ def db_and_models(application):
 def client(application, db_and_models):
     db, _models, _database_path = db_and_models
 
-    with application.test_client() as test_client:
-        with application.app_context():
-            # Clear rows in reverse dependency order for test isolation.
-            _clear_database(db)
-        yield test_client
+    with application.app_context():
+        # Clear rows in reverse dependency order for test isolation.
+        _clear_database(db)
+        with application.test_client() as test_client:
+            yield test_client
 
 
 def _clear_database(db):
@@ -695,7 +702,103 @@ def test_valid_admin_login(client, application, users):
 
 def test_valid_guard_login(client, application, users):
     response = _login_as(client, application, users, "guard")
+
     assert response.status_code in (200, 301, 302, 303, 307, 308)
+
+
+def test_admin_can_configure_guard_access(client, application, users, db_and_models):
+    db, models, _ = db_and_models
+    _login_as(client, application, users, "admin")
+    User = models["User"]
+    user_list = _find_route(
+        application,
+        ("admin.users",),
+        method="GET",
+    )
+    assert client.get(user_list).status_code == 200
+
+    start = datetime.now(timezone.utc) - timedelta(minutes=5)
+    end = datetime.now(timezone.utc) + timedelta(days=1)
+    email = f"configured_guard_{uuid.uuid4().hex[:8]}@example.test"
+
+    add_path = _find_route(
+        application,
+        ("admin.add_user",),
+        method="POST",
+    )
+    response = client.post(
+        add_path,
+        data={
+            "name": "Configured Guard",
+            "email": email,
+            "password": "GateKeeper-Guard-Password-123!",
+            "role": "guard",
+            "assigned_gate": "North Gate",
+            "permissions": ["qr_scanning", "entry_recording"],
+            "valid_from": start.strftime("%Y-%m-%dT%H:%M"),
+            "valid_until": end.strftime("%Y-%m-%dT%H:%M"),
+            "max_scans": "4",
+            "is_active": "1",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code in (302, 303)
+
+    guard = User.query.filter_by(email=email).one()
+    assert guard.assigned_gate == "North Gate"
+    assert guard.has_permission("qr_scanning")
+    assert guard.has_permission("entry_recording")
+    assert not guard.has_permission("reports")
+    assert guard.valid_from is not None
+    assert guard.valid_until is not None
+    assert guard.max_scans == 4
+    assert guard.is_active
+
+    edit_template = _find_route(
+        application,
+        ("admin.edit_user",),
+        method="POST",
+    )
+    edit_path = edit_template.replace("<int:user_id>", str(guard.id))
+    response = client.post(
+        edit_path,
+        data={
+            "name": guard.name,
+            "email": guard.email,
+            "role": "guard",
+            "assigned_gate": "East Gate",
+            "permissions": ["exit_recording"],
+            "valid_from": "",
+            "valid_until": "",
+            "max_scans": "",
+            "is_active": "1",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code in (302, 303)
+    db.session.refresh(guard)
+    assert guard.assigned_gate == "East Gate"
+    assert guard.has_permission("exit_recording")
+    assert not guard.has_permission("qr_scanning")
+    assert guard.valid_from is None
+    assert guard.valid_until is None
+    assert guard.max_scans is None
+
+
+def test_guard_qr_page_uses_server_verification(client, application, users):
+    _login_as(client, application, users, "guard")
+    scan_page = _find_route(
+        application,
+        ("guard.scan",),
+        method="GET",
+    )
+    response = client.get(scan_page)
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "BarcodeDetector" in html
+    assert "/api/verify-qr" in html
+    assert "/api/verify-pass" in html
+    assert "/guard/entry" in html
 
     guard_dashboard = _find_route(
         application,
@@ -800,7 +903,7 @@ def test_visitor_registration(client, application, users, db_and_models):
     if email_field:
         payload[email_field] = f"visitor_{uuid.uuid4().hex[:8]}@example.test"
     if phone_field:
-        payload[phone_field] = f"98765{uuid.uuid4().hex[:5]}"
+        payload[phone_field] = f"98765{uuid.uuid4().int % 100000:05d}"
 
     path = _find_route(
         application,
@@ -825,6 +928,43 @@ def test_visitor_registration(client, application, users, db_and_models):
     assert after > before, (
         "Visitor registration request succeeded but no visitor row was persisted."
     )
+
+
+def test_visitor_photo_route_is_confined_to_upload_folder(
+    client,
+    application,
+    users,
+    db_and_models,
+    tmp_path,
+    monkeypatch,
+):
+    _login_as(client, application, users, "guard")
+    db, models, _ = db_and_models
+    Visitor = models["Visitor"]
+    monkeypatch.setitem(
+        application.config,
+        "VISITOR_UPLOAD_FOLDER",
+        str(tmp_path),
+    )
+
+    visitor = Visitor(
+        name="Photo Route Visitor",
+        phone="9876543210",
+        purpose="Photo delivery test",
+        photo="visitor.png",
+    )
+    db.session.add(visitor)
+    db.session.commit()
+    (tmp_path / "visitor.png").write_bytes(b"test image")
+
+    response = client.get(f"/visitors/{visitor.id}/photo")
+    assert response.status_code == 200
+    assert response.mimetype == "image/png"
+
+    visitor.photo = "../outside.png"
+    db.session.commit()
+    response = client.get(f"/visitors/{visitor.id}/photo")
+    assert response.status_code == 404
 
 
 def test_vehicle_registration(client, application, users, db_and_models):
@@ -879,15 +1019,31 @@ def test_pass_creation(client, application, users, db_and_models):
     _login_as(client, application, users, "admin")
 
     PassModel = models["Pass"]
+    Visitor = models["Visitor"]
     pass_number_field = _first_column(
         PassModel, ("pass_number", "number", "pass_code", "code")
     )
     assert pass_number_field, "Pass model needs a pass number/code field."
 
     pass_number = f"QA-PASS-{uuid.uuid4().hex[:10].upper()}"
+    visitor = Visitor(
+        name=f"QA Pass Visitor {uuid.uuid4().hex[:8]}",
+        phone=f"98765{uuid.uuid4().int % 100000:05d}",
+        email=None,
+        purpose="Integration testing",
+    )
+    db.session.add(visitor)
+    db.session.commit()
+
+    now = datetime.now(timezone.utc)
     payload = _request_payload_for_model(
         PassModel,
-        overrides={pass_number_field: pass_number},
+        overrides={
+            pass_number_field: pass_number,
+            "visitor_id": visitor.id,
+            "valid_from": (now - timedelta(minutes=5)).isoformat(),
+            "valid_until": (now + timedelta(days=1)).isoformat(),
+        },
     )
 
     path = _find_route(
@@ -904,7 +1060,7 @@ def test_pass_creation(client, application, users, db_and_models):
     )
 
     before = db.session.query(PassModel).count()
-    response = client.post(path, data=payload, follow_redirects=False)
+    response = client.post(path, data=payload, follow_redirects=True)
 
     assert response.status_code in (200, 201, 302, 303)
 
@@ -915,7 +1071,9 @@ def test_pass_creation(client, application, users, db_and_models):
 
     assert saved is not None, (
         "Pass creation returned an accepted response but no matching pass "
-        "was persisted."
+        f"was persisted. Saved numbers: "
+        f"{[item.pass_number for item in PassModel.query.all()]}; "
+        f"submitted fields: {payload!r}"
     )
     assert db.session.query(PassModel).count() >= before + 1
 
@@ -948,6 +1106,72 @@ def test_invalid_qr_is_denied(client, application, users):
         # Existing HTML-based verification endpoints must still reject the
         # invalid payload instead of treating it as authorized.
         assert response.status_code in (400, 401, 403, 422)
+
+
+def test_qr_verification_and_confirmed_entry_are_server_enforced(
+    client,
+    application,
+    users,
+    db_and_models,
+):
+    from services.pass_service import create_pass
+    from services.qr_service import build_qr_payload
+
+    db, models, _ = db_and_models
+    Visitor = models["Visitor"]
+    PassModel = models["Pass"]
+    GateLog = models["GateLog"]
+    visitor = Visitor(
+        name="QR Entry Visitor",
+        phone="9876543210",
+        purpose="QR entry test",
+    )
+    db.session.add(visitor)
+    db.session.commit()
+
+    now = datetime.now(timezone.utc)
+    created = create_pass(
+        visitor_id=visitor.id,
+        valid_from=now - timedelta(minutes=5),
+        valid_until=now + timedelta(days=1),
+        gate="Main Gate",
+        entry_limit=1,
+    )
+    assert created["success"]
+    gate_pass = db.session.get(PassModel, created["pass_id"])
+    assert gate_pass is not None
+    qr_payload = build_qr_payload(gate_pass.qr_code)
+
+    _login_as(client, application, users, "guard")
+    verification = client.post(
+        "/api/verify-qr",
+        json={"qr_payload": qr_payload},
+    )
+    assert verification.status_code == 200
+    assert verification.get_json()["decision"] == "ALLOW", verification.get_json()
+
+    assert client.get("/guard/entry").status_code == 200
+    with client.session_transaction() as session_data:
+        submission_token = session_data["guard_entry_submission_token"]
+
+    response = client.post(
+        "/guard/entry",
+        data={
+            "verification_method": "QR",
+            "qr_payload": qr_payload,
+            "gate": "Main Gate",
+            "confirm_entry": "1",
+            "submission_token": submission_token,
+        },
+    )
+    assert response.status_code == 200
+
+    db.session.refresh(gate_pass)
+    assert gate_pass.entries_used == 1
+    log = GateLog.query.filter_by(pass_id=gate_pass.id).first()
+    assert log is not None
+    assert str(log.action).lower() == "entry"
+    assert log.user_id == users["guard"].id
 
 
 def test_expired_pass_is_denied(client, application, users, db_and_models):
@@ -1260,7 +1484,11 @@ def test_api_requires_authentication(client, application):
         method="POST",
     )
 
-    response = client.post(route, json={"qr_payload": "anonymous-test-payload"})
+    with application.test_client() as anonymous_client:
+        response = anonymous_client.post(
+            route,
+            json={"qr_payload": "anonymous-test-payload"},
+        )
     assert response.status_code in (302, 401, 403)
 
 

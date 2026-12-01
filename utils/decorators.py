@@ -10,6 +10,7 @@ Decorators:
 """
 
 from functools import wraps
+from datetime import datetime, timezone
 
 from flask import abort
 from flask_login import current_user, login_required
@@ -53,3 +54,34 @@ def staff_required(func):
         return func(*args, **kwargs)
 
     return decorated_function
+
+
+def module_required(permission):
+    """Require a staff role with a server-side module permission and validity."""
+    def decorator(func):
+        @wraps(func)
+        @login_required
+        def decorated_function(*args, **kwargs):
+            role = str(getattr(current_user, "role", "") or "").strip().lower()
+            if role == "admin":
+                return func(*args, **kwargs)
+            if role != "guard":
+                abort(403)
+
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            for field in ("valid_from", "valid_until"):
+                boundary = getattr(current_user, field, None)
+                if boundary is None:
+                    continue
+                if boundary.tzinfo is not None:
+                    boundary = boundary.astimezone(timezone.utc).replace(tzinfo=None)
+                if field == "valid_from" and now < boundary:
+                    abort(403)
+                if field == "valid_until" and now >= boundary:
+                    abort(403)
+
+            if not current_user.has_permission(permission):
+                abort(403)
+            return func(*args, **kwargs)
+        return decorated_function
+    return decorator

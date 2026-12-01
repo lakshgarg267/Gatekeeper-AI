@@ -1,9 +1,12 @@
 import os
+import click
+from datetime import datetime, timezone
 from pathlib import Path
 
 from flask import Flask, redirect, render_template, url_for
 from flask_login import LoginManager, current_user
 from werkzeug.security import generate_password_hash
+from sqlalchemy import inspect
 
 from config import Config
 from database.database import db
@@ -76,7 +79,21 @@ def ensure_fresh_request_auth():
 def load_user(user_id):
     """Load an authenticated user by their database ID."""
     try:
-        return db.session.get(User, int(user_id))
+        user = db.session.get(User, int(user_id))
+        if user is None or not user.is_active:
+            return None
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        for boundary, is_start in (
+            (user.valid_from, True),
+            (user.valid_until, False),
+        ):
+            if boundary is None:
+                continue
+            if boundary.tzinfo is not None:
+                boundary = boundary.astimezone(timezone.utc).replace(tzinfo=None)
+            if is_start and now < boundary or not is_start and now >= boundary:
+                return None
+        return user
     except (TypeError, ValueError):
         return None
 
@@ -119,44 +136,89 @@ for directory in DIRECTORIES:
 # Database and Default Administrator Initialization
 # --------------------------------------------------
 
-DEFAULT_ADMIN = {
-    "name": "System Administrator",
-    "email": "admin@gatekeeper.ai",
-    "password": "admin123",
-    "role": "admin",
-}
+def ensure_schema_compatibility():
+    """Apply non-destructive SQLite column additions to existing databases."""
+    additions = {
+        "users": {
+            "assigned_gate": "VARCHAR(100)",
+            "permissions": (
+                "TEXT NOT NULL DEFAULT "
+                "'[\"dashboard\",\"visitor_management\",\"vehicle_management\","
+                "\"qr_scanning\",\"vehicle_verification\",\"entry_recording\","
+                "\"exit_recording\",\"alerts\",\"reports\",\"pass_verification\"]'"
+            ),
+            "valid_from": "DATETIME",
+            "valid_until": "DATETIME",
+            "max_scans": "INTEGER",
+            "scan_count": "INTEGER NOT NULL DEFAULT 0",
+        },
+        "passes": {
+            "entry_limit": "INTEGER DEFAULT 1",
+            "entries_used": "INTEGER NOT NULL DEFAULT 0",
+            "scan_limit": "INTEGER",
+            "scans_used": "INTEGER NOT NULL DEFAULT 0",
+            "gate": "VARCHAR(100)",
+            "title": "VARCHAR(120) NOT NULL DEFAULT 'VISITOR PASS'",
+            "institution_name": "VARCHAR(150)",
+            "theme": "VARCHAR(20) NOT NULL DEFAULT 'blue'",
+            "layout": "VARCHAR(20) NOT NULL DEFAULT 'standard'",
+            "security_instructions": "VARCHAR(500)",
+            "footer": "VARCHAR(200)",
+        },
+        "gate_logs": {
+            "pass_id": "INTEGER",
+            "user_id": "INTEGER",
+            "reason": "VARCHAR(500)",
+        },
+    }
+
+    tables = set(inspect(db.engine).get_table_names())
+    with db.engine.begin() as connection:
+        for table_name, columns in additions.items():
+            if table_name not in tables:
+                continue
+            existing = {
+                column["name"]
+                for column in inspect(connection).get_columns(table_name)
+            }
+            for column_name, definition in columns.items():
+                if column_name not in existing:
+                    connection.exec_driver_sql(
+                        f'ALTER TABLE "{table_name}" '
+                        f'ADD COLUMN "{column_name}" {definition}'
+                    )
 
 
-def create_default_admin():
-    """Create the default administrator if the account does not exist."""
-    admin = db.session.query(User).filter_by(
-        email=DEFAULT_ADMIN["email"]
-    ).first()
+@app.cli.command("create-admin")
+@click.option("--name", prompt="Administrator name")
+@click.option("--email", prompt="Administrator email")
+def create_admin_command(name, email):
+    """Create the first administrator without a hardcoded credential."""
+    email = email.strip().lower()
+    if not name.strip() or not email:
+        raise click.ClickException("Name and email are required.")
+    if User.query.filter_by(email=email).first():
+        raise click.ClickException("An account with that email already exists.")
 
-    if admin is not None:
-        return
+    password = click.prompt("Administrator password", hide_input=True,
+                            confirmation_prompt=True)
+    if len(password) < 12:
+        raise click.ClickException("Use a password of at least 12 characters.")
 
-    admin = User(
-        name=DEFAULT_ADMIN["name"],
-        email=DEFAULT_ADMIN["email"],
-        password_hash=generate_password_hash(
-            DEFAULT_ADMIN["password"]
-        ),
-        role=DEFAULT_ADMIN["role"],
-    )
-
-    db.session.add(admin)
-
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        raise
+    db.session.add(User(
+        name=name.strip(),
+        email=email,
+        password_hash=generate_password_hash(password),
+        role="admin",
+        is_active=True,
+    ))
+    db.session.commit()
+    click.echo("Administrator account created.")
 
 
 with app.app_context():
     db.create_all()
-    create_default_admin()
+    ensure_schema_compatibility()
 
 
 # --------------------------------------------------

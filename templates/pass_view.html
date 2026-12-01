@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}{{ gate_pass.title }} | GateKeeper AI{% endblock %}
+
+{% block content %}
+{% set visitor = gate_pass.visitor %}
+{% set vehicle = gate_pass.vehicle %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-3 pass-actions">
+        <h1 class="h4 mb-0">Digital visitor pass</h1>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" href="{{ url_for('passes.qr_image', pass_id=gate_pass.id, download=1) }}">
+                Download QR
+            </a>
+            <button class="btn btn-primary" type="button" onclick="window.print()">Print pass</button>
+        </div>
+    </div>
+
+    <article class="digital-pass theme-{{ gate_pass.theme }}">
+        <header class="pass-header">
+            <div>
+                <p class="eyebrow mb-1">{{ gate_pass.institution_name or "GateKeeper AI" }}</p>
+                <h2 class="h3 mb-1">{{ gate_pass.title }}</h2>
+                <p class="mb-0 opacity-75">VISITOR ACCESS CREDENTIAL</p>
+            </div>
+            <div class="pass-number">{{ gate_pass.pass_number }}</div>
+        </header>
+        <div class="pass-body">
+            <section class="visitor-info">
+                {% if visitor.photo and (current_user.role == "admin" or current_user.has_permission("visitor_management")) %}
+                <img class="visitor-photo" src="{{ url_for('visitors.visitor_photo', visitor_id=visitor.id) }}" alt="Photo of {{ visitor.name }}">
+                {% endif %}
+                <div>
+                    <p class="eyebrow">Visitor</p>
+                    <h3>{{ visitor.name }}</h3>
+                    <p>{{ visitor.phone }}{% if visitor.email %} · {{ visitor.email }}{% endif %}</p>
+                    <p><strong>Purpose:</strong> {{ visitor.purpose }}</p>
+                </div>
+            </section>
+            <dl class="pass-details">
+                <div><dt>Vehicle</dt><dd>{% if vehicle %}{{ vehicle.vehicle_number }} · {{ vehicle.vehicle_type }}{% else %}No vehicle{% endif %}</dd></div>
+                <div><dt>Gate</dt><dd>{{ gate_pass.gate or "All gates" }}</dd></div>
+                <div><dt>Valid from</dt><dd>{{ gate_pass.valid_from.strftime("%d %b %Y, %I:%M %p") }}</dd></div>
+                <div><dt>Valid until</dt><dd>{{ gate_pass.valid_until.strftime("%d %b %Y, %I:%M %p") }}</dd></div>
+                <div><dt>Entries</dt><dd>{{ gate_pass.entries_used }} / {{ gate_pass.entry_limit if gate_pass.entry_limit is not none else "Unlimited" }}</dd></div>
+            </dl>
+            <aside class="qr-panel">
+                <img src="{{ url_for('passes.qr_image', pass_id=gate_pass.id) }}" alt="Secure QR code for pass {{ gate_pass.pass_number }}">
+                <span>Scan to verify securely</span>
+            </aside>
+        </div>
+        {% if gate_pass.security_instructions or gate_pass.footer %}
+        <footer class="pass-footer">
+            {% if gate_pass.security_instructions %}<p>{{ gate_pass.security_instructions }}</p>{% endif %}
+            {% if gate_pass.footer %}<small>{{ gate_pass.footer }}</small>{% endif %}
+        </footer>
+        {% endif %}
+    </article>
+</div>
+<style>
+    .digital-pass{max-width:900px;margin:auto;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 12px 40px #17203320;border:1px solid #dbe3ee}
+    .pass-header{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:28px 34px;background:#1d4ed8;color:#fff}
+    .theme-green .pass-header{background:#15803d}.theme-purple .pass-header{background:#6d28d9}.theme-dark .pass-header{background:#172033}
+    .eyebrow{text-transform:uppercase;letter-spacing:.1em;font-size:.72rem;font-weight:700;color:#64748b}.pass-header .eyebrow{color:#dbeafe}
+    .pass-number{font:700 1rem monospace;background:#ffffff20;border:1px solid #ffffff60;padding:10px 12px;border-radius:8px}
+    .pass-body{padding:30px 34px;display:grid;grid-template-columns:1fr 190px;gap:28px;align-items:center}
+    .visitor-info{display:flex;align-items:center;gap:20px;grid-column:1}.visitor-info h3{font-size:1.5rem;font-weight:750}.visitor-info p{margin-bottom:.35rem}
+    .visitor-photo{width:90px;height:90px;border-radius:14px;object-fit:cover}
+    .pass-details{grid-column:1;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+    .pass-details dt{font-size:.72rem;text-transform:uppercase;color:#64748b;letter-spacing:.06em}.pass-details dd{font-weight:650;margin:2px 0 0}
+    .qr-panel{grid-column:2;grid-row:1 / span 2;text-align:center}.qr-panel img{width:180px;height:180px;object-fit:contain}.qr-panel span{display:block;color:#64748b;font-size:.8rem}
+    .pass-footer{border-top:1px dashed #cbd5e1;padding:16px 34px;color:#475569}.pass-footer p{margin-bottom:.4rem}
+    @media(max-width:650px){.pass-header{align-items:flex-start;flex-direction:column}.pass-body{grid-template-columns:1fr;padding:22px}.visitor-info,.pass-details,.qr-panel{grid-column:1;grid-row:auto}.qr-panel{justify-self:center}.pass-details{grid-template-columns:1fr 1fr}}
+    @media print{@page{margin:12mm}.pass-actions,nav,aside,.sidebar,footer:not(.pass-footer){display:none!important}.container{max-width:none!important;padding:0!important}.digital-pass{box-shadow:none;border:1px solid #64748b;break-inside:avoid}}
+</style>
+{% endblock %}

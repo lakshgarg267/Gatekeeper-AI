@@ -20,13 +20,13 @@ from functools import wraps
 import cv2
 import numpy as np
 from flask import Blueprint, current_app, jsonify, request
-from flask_login import current_user, login_required
-from sqlalchemy import func, inspect, or_
+from flask_login import current_user
+from sqlalchemy import func, inspect, or_, update
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 
 from database.database import db
-from database.models import GateLog
+from database.models import GateLog, User
 
 from services.verification import (
     verify_qr_pass,
@@ -161,34 +161,63 @@ def _normalized_role():
     return str(role).strip().lower()
 
 
-def _is_authorized_staff():
+def _is_authorized_staff(permission=None):
     """
     Only authenticated administrators and guards may use the API.
 
     Role checks are intentionally performed here even when Flask-Login is
     enabled, so authentication alone does not grant staff access.
     """
-    return (
-        bool(getattr(current_user, "is_authenticated", False))
-        and _normalized_role() in {"admin", "guard"}
-    )
+    if not getattr(current_user, "is_authenticated", False):
+        return False
+    role = _normalized_role()
+    if role not in {"admin", "guard"}:
+        return False
+    return role == "admin" or not permission or current_user.has_permission(permission)
 
 
-def _staff_api(view):
+def _staff_api(permission=None):
     """Require login and an admin/guard role with JSON API responses."""
-    @wraps(view)
-    def wrapped(*args, **kwargs):
-        if not getattr(current_user, "is_authenticated", False):
-            return _unauthorized()
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if not getattr(current_user, "is_authenticated", False):
+                return _unauthorized()
 
-        if not _is_authorized_staff():
-            return _forbidden()
+            if not _is_authorized_staff(permission):
+                return _forbidden()
 
-        return view(*args, **kwargs)
+            if _normalized_role() == "guard":
+                now = datetime.now(timezone.utc).replace(tzinfo=None)
+                for field, boundary in (
+                    ("valid_from", current_user.valid_from),
+                    ("valid_until", current_user.valid_until),
+                ):
+                    if boundary is not None and boundary.tzinfo is not None:
+                        boundary = boundary.astimezone(timezone.utc).replace(tzinfo=None)
+                    if field == "valid_from" and boundary is not None and now < boundary:
+                        return _forbidden("This guard account is not yet valid.")
+                    if field == "valid_until" and boundary is not None and now >= boundary:
+                        return _forbidden("This guard account has expired.")
+            return view(*args, **kwargs)
+        return wrapped
+    return decorator
 
-    # Keep Flask-Login's authentication integration for applications that
-    # inspect the wrapped view, while returning JSON from the explicit check.
-    return login_required(wrapped)
+
+def _consume_guard_scan():
+    """Atomically enforce a guard's configured lifetime scan allowance."""
+    if _normalized_role() != "guard" or current_user.max_scans is None:
+        return True
+    result = db.session.execute(
+        update(User)
+        .where(
+            User.id == current_user.id,
+            User.scan_count < User.max_scans,
+        )
+        .values(scan_count=User.scan_count + 1)
+    )
+    db.session.commit()
+    return result.rowcount == 1
 
 
 def _json_object():
@@ -303,7 +332,12 @@ def _safe_result_data(result):
             "verification_method",
             "pass_number",
             "pass_id",
+            "pass_status",
+            "pass_gate",
+            "valid_from",
+            "valid_until",
             "visitor_id",
+            "visitor_name",
             "vehicle_id",
         }
 
@@ -515,7 +549,7 @@ def _extract_plate_text(detection_result):
 # ---------------------------------------------------------------------------
 
 @api.route("/verify-qr", methods=["POST"])
-@_staff_api
+@_staff_api("pass_verification")
 def verify_qr():
     """
     Verify a QR payload supplied as JSON or decode a QR code from an image.
@@ -563,7 +597,18 @@ def verify_qr():
             if validation_error:
                 return _bad_request(validation_error)
 
-        result = verify_qr_pass(qr_payload)
+        if not _consume_guard_scan():
+            return _forbidden("This guard account has reached its scan limit.")
+
+        gate = (
+            getattr(current_user, "assigned_gate", None)
+            or current_app.config.get("DEFAULT_GATE")
+        )
+        result = verify_qr_pass(
+            qr_payload,
+            gate=gate,
+            consume_scan=True,
+        )
         decision = _decision_from_result(result)
         data = _safe_result_data(result)
         message = _result_message(result, "QR verification completed.")
@@ -588,7 +633,7 @@ def verify_qr():
 
 
 @api.route("/verify-pass", methods=["POST"])
-@_staff_api
+@_staff_api("pass_verification")
 def verify_pass():
     """Verify a manual pass number without recording an entry."""
     try:
@@ -604,7 +649,13 @@ def verify_pass():
         if validation_error:
             return _bad_request(validation_error)
 
-        result = verify_manual_pass(pass_number)
+        result = verify_manual_pass(
+            pass_number,
+            gate=(
+                getattr(current_user, "assigned_gate", None)
+                or current_app.config.get("DEFAULT_GATE")
+            ),
+        )
         decision = _decision_from_result(result)
         data = _safe_result_data(result)
         message = _result_message(result, "Pass verification completed.")
@@ -629,7 +680,7 @@ def verify_pass():
 
 
 @api.route("/detect-plate", methods=["POST"])
-@_staff_api
+@_staff_api("vehicle_verification")
 def detect_plate():
     """
     Run the vehicle detection pipeline against an uploaded image.
@@ -674,7 +725,13 @@ def detect_plate():
         data["vehicle_number"] = plate_text
 
         try:
-            verification_result = verify_anpr_result(detection_result)
+            verification_result = verify_anpr_result(
+                detection_result,
+                gate=(
+                    getattr(current_user, "assigned_gate", None)
+                    or current_app.config.get("DEFAULT_GATE")
+                ),
+            )
         except Exception:
             logger.exception("ANPR verification service failed.")
             return _review(
@@ -711,7 +768,7 @@ def detect_plate():
 
 
 @api.route("/verify-vehicle", methods=["POST"])
-@_staff_api
+@_staff_api("vehicle_verification")
 def verify_vehicle():
     """Verify a vehicle number using the existing verification service."""
     try:
@@ -752,6 +809,10 @@ def verify_vehicle():
             vehicle_number,
             confidence=confidence,
             pass_number=pass_number or None,
+            gate=(
+                getattr(current_user, "assigned_gate", None)
+                or current_app.config.get("DEFAULT_GATE")
+            ),
         )
 
         decision = _decision_from_result(result)
@@ -827,7 +888,7 @@ def _alert_public_record(alert):
 
 
 @api.route("/alerts", methods=["GET"])
-@_staff_api
+@_staff_api("alerts")
 def alerts():
     """Return recent, minimized security alerts for authorized staff."""
     try:
@@ -991,7 +1052,7 @@ def _stats_count_denied(status_column, start, end):
 
 
 @api.route("/stats", methods=["GET"])
-@_staff_api
+@_staff_api("dashboard")
 def stats():
     """
     Return statistics derived from actual GateLog rows.

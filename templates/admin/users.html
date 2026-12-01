@@ -109,11 +109,11 @@
                         </span>
                         <input
                             type="search"
-                            name="search"
+                            name="q"
                             id="searchInput"
                             class="form-control"
                             placeholder="Search by name or email..."
-                            value="{{ request.args.get('search', '') }}"
+                            value="{{ search_query }}"
                         >
                     </div>
                 </div>
@@ -140,6 +140,7 @@
                             <th>Name</th>
                             <th>Email</th>
                             <th>Role</th>
+                            <th>Assigned Gate</th>
                             <th>Status</th>
                             <th>Created Date</th>
                             <th class="text-end">Actions</th>
@@ -178,6 +179,8 @@
                                 {% endif %}
                             </td>
 
+                            <td>{{ user.assigned_gate or "—" }}</td>
+
                             <td>
                                 {% if user.is_active|default(false, true) %}
                                     <span class="badge status-active">
@@ -209,25 +212,28 @@
                                     data-name="{{ user.name|default('', true) }}"
                                     data-email="{{ user.email|default('', true) }}"
                                     data-role="{{ user.role|default('guard', true) }}"
-                                    data-active="{{ '1' if user.is_active|default(false, true) else '0' }}">
+                                    data-active="{{ '1' if user.is_active|default(false, true) else '0' }}"
+                                    data-gate="{{ user.assigned_gate|default('', true) }}"
+                                    data-permissions="{{ user.permissions|default('[]', true)|e }}"
+                                    data-valid-from="{{ user.valid_from.strftime('%Y-%m-%dT%H:%M') if user.valid_from else '' }}"
+                                    data-valid-until="{{ user.valid_until.strftime('%Y-%m-%dT%H:%M') if user.valid_until else '' }}"
+                                    data-max-scans="{{ user.max_scans if user.max_scans is not none else '' }}">
                                     <i class="bi bi-pencil-square"></i>
                                 </button>
 
-                                <button
-                                    type="button"
-                                    class="btn btn-sm btn-outline-danger"
-                                    title="Delete user"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#deleteUserModal"
-                                    data-id="{{ user.id }}"
-                                    data-name="{{ user.name|default('this user', true) }}">
-                                    <i class="bi bi-trash"></i>
-                                </button>
+                                <form class="d-inline" method="POST"
+                                      action="{{ url_for('admin.toggle_user_status', user_id=user.id) }}">
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-secondary"
+                                            title="{{ 'Deactivate' if user.is_active else 'Activate' }} user">
+                                        <i class="bi {{ 'bi-person-slash' if user.is_active else 'bi-person-check' }}"></i>
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="6" class="text-center py-5">
+                            <td colspan="7" class="text-center py-5">
                                 <i class="bi bi-people display-5 text-muted"></i>
                                 <h6 class="mt-3">No users found</h6>
                                 <p class="text-muted">Add a user to get started.</p>
@@ -236,7 +242,7 @@
                         {% endfor %}
 
                         <tr id="noResults" style="display:none">
-                            <td colspan="6" class="text-center py-4 text-muted">
+                            <td colspan="7" class="text-center py-4 text-muted">
                                 No users match your search.
                             </td>
                         </tr>
@@ -251,7 +257,7 @@
 <div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form method="POST" action="{{ url_for('admin.users') }}">
+            <form method="POST" action="{{ url_for('admin.add_user') }}">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold">Add New User</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -285,6 +291,46 @@
                         </select>
                     </div>
 
+                    <div class="mb-3">
+                        <label for="addGate" class="form-label">Assigned gate</label>
+                        <input type="text" class="form-control" id="addGate"
+                               name="assigned_gate" value="Main Gate" maxlength="100">
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label for="addValidFrom" class="form-label">Valid from (UTC)</label>
+                            <input type="datetime-local" class="form-control"
+                                   id="addValidFrom" name="valid_from">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="addValidUntil" class="form-label">Valid until (UTC)</label>
+                            <input type="datetime-local" class="form-control"
+                                   id="addValidUntil" name="valid_until">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="addMaxScans" class="form-label">Maximum QR scans</label>
+                        <input type="number" class="form-control" id="addMaxScans"
+                               name="max_scans" min="1" placeholder="Unlimited">
+                    </div>
+
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6">Guard permissions</legend>
+                        <div class="row">
+                            {% for permission in guard_permissions %}
+                            <div class="col-sm-6">
+                                <label class="form-check">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="permissions" value="{{ permission }}" checked>
+                                    <span class="form-check-label">{{ permission|replace('_', ' ')|title }}</span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox"
                                id="addActive" name="is_active" value="1" checked>
@@ -311,7 +357,10 @@
 <div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form method="POST" action="{{ url_for('admin.users') }}">
+            <form id="edit-user-form"
+                  method="POST"
+                  action="{{ url_for('admin.edit_user', user_id=0) }}"
+                  data-action-template="{{ url_for('admin.edit_user', user_id=0) }}">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold">Edit User</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -347,6 +396,47 @@
                         </select>
                     </div>
 
+                    <div class="mb-3">
+                        <label for="editGate" class="form-label">Assigned gate</label>
+                        <input type="text" class="form-control" id="editGate"
+                               name="assigned_gate" maxlength="100">
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label for="editValidFrom" class="form-label">Valid from (UTC)</label>
+                            <input type="datetime-local" class="form-control"
+                                   id="editValidFrom" name="valid_from">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editValidUntil" class="form-label">Valid until (UTC)</label>
+                            <input type="datetime-local" class="form-control"
+                                   id="editValidUntil" name="valid_until">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="editMaxScans" class="form-label">Maximum QR scans</label>
+                        <input type="number" class="form-control" id="editMaxScans"
+                               name="max_scans" min="1" placeholder="Unlimited">
+                    </div>
+
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6">Guard permissions</legend>
+                        <div class="row">
+                            {% for permission in guard_permissions %}
+                            <div class="col-sm-6">
+                                <label class="form-check">
+                                    <input class="form-check-input edit-permission"
+                                           type="checkbox" name="permissions"
+                                           value="{{ permission }}">
+                                    <span class="form-check-label">{{ permission|replace('_', ' ')|title }}</span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox"
                                id="editActive" name="is_active" value="1">
@@ -363,36 +453,6 @@
                     <button type="submit" class="btn btn-primary">
                         Save Changes
                     </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Delete User Modal -->
-<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <form method="POST" action="{{ url_for('admin.users') }}">
-                <div class="modal-body text-center p-4">
-                    <i class="bi bi-exclamation-triangle text-danger display-4"></i>
-                    <h5 class="fw-bold mt-3">Delete User?</h5>
-                    <p class="text-muted">
-                        Are you sure you want to delete
-                        <strong id="deleteName">this user</strong>?
-                    </p>
-
-                    <input type="hidden" name="user_id" id="deleteId">
-
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-light border flex-fill"
-                                data-bs-dismiss="modal">
-                            Cancel
-                        </button>
-                        <button type="submit" class="btn btn-danger flex-fill">
-                            Delete
-                        </button>
-                    </div>
                 </div>
             </form>
         </div>
@@ -545,21 +605,31 @@ document.addEventListener('DOMContentLoaded', function () {
         const button = event.relatedTarget;
         if (!button) return;
 
+        const form = document.getElementById('edit-user-form');
         document.getElementById('editId').value = button.dataset.id || '';
+        form.action = form.dataset.actionTemplate.replace(
+            '/0/edit',
+            '/' + encodeURIComponent(button.dataset.id || '') + '/edit'
+        );
         document.getElementById('editName').value = button.dataset.name || '';
         document.getElementById('editEmail').value = button.dataset.email || '';
         document.getElementById('editRole').value = button.dataset.role || 'guard';
         document.getElementById('editActive').checked = button.dataset.active === '1';
         document.getElementById('editPassword').value = '';
-    });
-
-    // Fill the delete confirmation modal.
-    document.getElementById('deleteUserModal').addEventListener('show.bs.modal', function (event) {
-        const button = event.relatedTarget;
-        if (!button) return;
-
-        document.getElementById('deleteId').value = button.dataset.id || '';
-        document.getElementById('deleteName').textContent = button.dataset.name || 'this user';
+        document.getElementById('editGate').value = button.dataset.gate || '';
+        document.getElementById('editValidFrom').value = button.dataset.validFrom || '';
+        document.getElementById('editValidUntil').value = button.dataset.validUntil || '';
+        document.getElementById('editMaxScans').value = button.dataset.maxScans || '';
+        let permissions = [];
+        try {
+            permissions = JSON.parse(button.dataset.permissions || '[]');
+            if (!Array.isArray(permissions)) permissions = [];
+        } catch (error) {
+            console.error('Could not read the user permission settings:', error);
+        }
+        document.querySelectorAll('.edit-permission').forEach(function (input) {
+            input.checked = permissions.includes(input.value);
+        });
     });
 
     filterUsers();

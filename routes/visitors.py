@@ -12,6 +12,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_file,
     url_for,
     abort,
 )
@@ -23,7 +24,7 @@ from PIL import Image, UnidentifiedImageError
 
 from database.database import db
 from database.models import Visitor
-from utils.decorators import admin_required, staff_required
+from utils.decorators import admin_required, module_required, staff_required
 from utils.validators import validate_email, validate_phone
 
 
@@ -443,6 +444,7 @@ def _is_linked_record_integrity_error(error):
 @visitors.route("/", methods=["GET"])
 @login_required
 @staff_required
+@module_required("visitor_management")
 def list_visitors():
     """List visitors newest first, optionally filtering by search text."""
     search_query = (request.args.get("q") or "").strip()
@@ -485,6 +487,7 @@ def list_visitors():
 @visitors.route("/add", methods=["GET", "POST"])
 @login_required
 @staff_required
+@module_required("visitor_management")
 def add_visitor():
     """Display the visitor form and create a visitor for administrators."""
     if not _is_admin():
@@ -564,6 +567,7 @@ def add_visitor():
 @visitors.route("/<int:visitor_id>/edit", methods=["GET", "POST"])
 @login_required
 @staff_required
+@module_required("visitor_management")
 def edit_visitor(visitor_id):
     """Display and process edits to an existing visitor."""
     visitor = _get_visitor_or_404(visitor_id)
@@ -671,6 +675,7 @@ def edit_visitor(visitor_id):
 @visitors.route("/<int:visitor_id>", methods=["GET"])
 @login_required
 @staff_required
+@module_required("visitor_management")
 def visitor_details(visitor_id):
     """Display details for a single visitor."""
     visitor = _get_visitor_or_404(visitor_id)
@@ -687,9 +692,45 @@ def visitor_details(visitor_id):
     )
 
 
+@visitors.route("/<int:visitor_id>/photo", methods=["GET"], endpoint="visitor_photo")
+@login_required
+@staff_required
+@module_required("visitor_management")
+def visitor_photo(visitor_id):
+    """Serve a validated visitor image from the configured upload directory."""
+    visitor = _get_visitor_or_404(visitor_id)
+    if not visitor.photo:
+        abort(404)
+
+    upload_dir = _visitor_upload_dir()
+    photo_name = Path(visitor.photo).name
+    if photo_name != visitor.photo:
+        abort(404)
+    photo_path = (upload_dir / photo_name).resolve()
+    if photo_path.parent != upload_dir or not photo_path.is_file():
+        abort(404)
+
+    mimetype = {
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".png": "image/png",
+        ".webp": "image/webp",
+    }.get(photo_path.suffix.lower())
+    if mimetype is None:
+        abort(404)
+
+    return send_file(
+        photo_path,
+        mimetype=mimetype,
+        conditional=True,
+        max_age=3600,
+    )
+
+
 @visitors.route("/<int:visitor_id>/delete", methods=["POST"])
 @login_required
 @staff_required
+@module_required("visitor_management")
 def delete_visitor(visitor_id):
     """Delete a visitor only when no records depend on that visitor."""
     if not _is_admin():

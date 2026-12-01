@@ -366,6 +366,9 @@ def _record_event(
     gate: str,
     verification_method: str,
     status: str,
+    pass_id: int | None = None,
+    user_id: int | None = None,
+    reason: str | None = None,
 ) -> dict[str, Any]:
     """Validate, deduplicate, and persist one audit event."""
     try:
@@ -378,8 +381,14 @@ def _record_event(
         )
         visitor_id = _normalize_optional_id(visitor_id, "visitor_id")
         vehicle_id = _normalize_optional_id(vehicle_id, "vehicle_id")
+        pass_id = _normalize_optional_id(pass_id, "pass_id")
+        user_id = _normalize_optional_id(user_id, "user_id")
         vehicle_number = _normalize_vehicle_number(vehicle_number)
         gate = _normalize_gate(gate)
+        if reason is not None:
+            if not isinstance(reason, str):
+                raise ValueError("reason must be a string or None.")
+            reason = reason.strip()[:500] or None
     except ValueError as exc:
         return _result(False, str(exc))
 
@@ -419,6 +428,9 @@ def _record_event(
                     visitor_id=visitor_id,
                     vehicle_id=vehicle_id,
                     vehicle_number=vehicle_number,
+                    pass_id=pass_id,
+                    user_id=user_id,
+                    reason=reason,
                     gate=gate,
                     action="EXIT",
                     entry_time=None,
@@ -449,6 +461,9 @@ def _record_event(
                     if vehicle_number is not None
                     else active_entry.vehicle_number
                 ),
+                pass_id=pass_id if pass_id is not None else active_entry.pass_id,
+                user_id=user_id,
+                reason=reason,
                 gate=gate,
                 action="EXIT",
                 entry_time=None,
@@ -464,6 +479,9 @@ def _record_event(
                 visitor_id=visitor_id,
                 vehicle_id=vehicle_id,
                 vehicle_number=vehicle_number,
+                pass_id=pass_id,
+                user_id=user_id,
+                reason=reason,
                 gate=gate,
                 action=action,
                 entry_time=now if action == "ENTRY" and status == "ALLOWED" else None,
@@ -500,6 +518,9 @@ def record_entry(
     gate="Main Gate",
     verification_method="MANUAL",
     status="ALLOWED",
+    pass_id=None,
+    user_id=None,
+    reason=None,
 ) -> dict:
     """
     Record an ENTRY audit event.
@@ -515,6 +536,9 @@ def record_entry(
         gate=gate,
         verification_method=verification_method,
         status=status,
+        pass_id=pass_id,
+        user_id=user_id,
+        reason=reason,
     )
 
 
@@ -525,6 +549,9 @@ def record_exit(
     gate="Main Gate",
     verification_method="MANUAL",
     status="ALLOWED",
+    pass_id=None,
+    user_id=None,
+    reason=None,
 ) -> dict:
     """
     Record an EXIT audit event.
@@ -540,6 +567,9 @@ def record_exit(
         gate=gate,
         verification_method=verification_method,
         status=status,
+        pass_id=pass_id,
+        user_id=user_id,
+        reason=reason,
     )
 
 

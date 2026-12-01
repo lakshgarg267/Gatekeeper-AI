@@ -38,6 +38,8 @@ from services.alert_service import (
     get_recent_alerts,
     create_alert,
 )
+from services.pass_service import reserve_pass_entry
+from utils.decorators import module_required
 
 
 guard = Blueprint("guard", __name__, url_prefix="/guard")
@@ -246,9 +248,16 @@ def _verification_identity(result):
 
 
 def _current_gate():
+    requested_gate = (request.form.get("gate") or request.args.get("gate") or "").strip()
+    role = str(getattr(current_user, "role", "") or "").strip().lower()
+    assigned_gate = (getattr(current_user, "assigned_gate", None) or "").strip()
+    if role == "guard" and assigned_gate:
+        if requested_gate and requested_gate.casefold() != assigned_gate.casefold():
+            abort(403, description="This account is not assigned to the requested gate.")
+        return assigned_gate[:100]
+
     gate = (
-        request.form.get("gate")
-        or request.args.get("gate")
+        requested_gate
         or current_app.config.get("DEFAULT_GATE")
         or ""
     ).strip()
@@ -733,6 +742,7 @@ def _consume_submission_token(action):
 @guard.route("/dashboard", methods=["GET"])
 @login_required
 @staff_required
+@module_required("dashboard")
 def dashboard():
     """Display today's gate statistics, recent logs, and security alerts."""
     if not _is_staff():
@@ -777,6 +787,7 @@ def dashboard():
 @guard.route("/scan-qr", methods=["GET"])
 @login_required
 @staff_required
+@module_required("qr_scanning")
 def scan_qr():
     """Render the QR scanning interface. Camera preview belongs to an API."""
     if not _is_staff():
@@ -796,6 +807,7 @@ def scan_qr():
 @guard.route("/vehicle-check", methods=["GET"])
 @login_required
 @staff_required
+@module_required("vehicle_verification")
 def vehicle_check():
     """Render the manual vehicle verification interface."""
     if not _is_staff():
@@ -816,6 +828,7 @@ def vehicle_check():
 @guard.route("/entry", methods=["GET", "POST"])
 @login_required
 @staff_required
+@module_required("entry_recording")
 def entry():
     """
     Verify and record vehicle/person entry.
@@ -1078,17 +1091,41 @@ def entry():
             "user_id": getattr(current_user, "id", None),
         }
 
+        if pass_id is not None and not reserve_pass_entry(pass_id):
+            db.session.rollback()
+            message = "Pass entry limit has been exceeded."
+            _record_denied_attempt(
+                message=message,
+                gate=gate,
+                method=method,
+                vehicle_number=vehicle_number,
+            )
+            return _render_entry(
+                authorized=False,
+                verification_result=result,
+                verification=result,
+                result_message=message,
+                verification_method=method,
+                vehicle_number=vehicle_number,
+                gate=gate,
+                submission_token=_submission_token("entry"),
+            ), 403
+
         try:
-            record_entry(**entry_kwargs)
+            entry_result = record_entry(**entry_kwargs)
         except TypeError:
             # Compatibility with service implementations that accept a
             # positional signature. If neither call matches, fail closed.
-            record_entry(
+            entry_result = record_entry(
                 gate,
                 method,
                 vehicle_number or None,
                 pass_id,
             )
+
+        if isinstance(entry_result, dict) and entry_result.get("success") is False:
+            db.session.rollback()
+            raise RuntimeError(entry_result.get("message", "Entry could not be recorded."))
 
         db.session.commit()
 
@@ -1173,6 +1210,7 @@ def entry():
 @guard.route("/exit", methods=["GET", "POST"])
 @login_required
 @staff_required
+@module_required("exit_recording")
 def exit():
     """
     Record an exit only when an actual unmatched entry exists.
@@ -1483,6 +1521,7 @@ def exit():
 @guard.route("/alerts", methods=["GET"])
 @login_required
 @staff_required
+@module_required("alerts")
 def alerts():
     """Display recent security alerts."""
     if not _is_staff():
